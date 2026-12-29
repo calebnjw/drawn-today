@@ -13,14 +13,14 @@ function Gallery({ entry }: { entry: Entry }) {
   const count = entry.images.length;
   const photo = entry.images[index];
   return (
-    <figure className="relative aspect-4/3 w-full max-w-5xl overflow-hidden rounded-lg border border-light-outline-variant bg-light-surface-container-low dark:border-dark-outline-variant dark:bg-dark-surface-container-low sm:aspect-auto sm:min-h-96 sm:flex-1">
+    <figure className="relative min-h-[min(12rem,25dvh)] w-full max-w-5xl flex-1 overflow-hidden rounded-lg border border-light-outline-variant bg-light-surface-container-low dark:border-dark-outline-variant dark:bg-dark-surface-container-low max-sm:max-h-[75cqw]">
       <Image
         src={imageUrl(photo)}
         alt={entry.prompt + " — " + photo.name}
         fill
         sizes="(min-width: 1120px) 1024px, 100vw"
         loading="eager"
-        className="object-cover"
+        className="object-contain"
       />
       {count > 1 && (
         <>
@@ -55,9 +55,11 @@ export default function JournalDay({ date }: { date: string }) {
   const entry = entries[date];
   if (date > today || (date === today && !entry)) redirect("/");
   return (
-    <main className="flex w-full flex-1 flex-col items-center gap-4 px-4 py-6 text-center sm:px-6 lg:p-12">
+    <main
+      className={`flex w-full flex-1 flex-col items-center gap-4 px-4 py-6 text-center sm:px-6 lg:p-12 ${entry ? "[@media(height<32rem)]:gap-2 [@media(height<32rem)]:py-2" : ""}`}
+    >
       <h1 className="text-headline-md tabular-nums">{label(date)}</h1>
-      <section className="flex w-full flex-1 flex-col items-center justify-center gap-4">
+      <section className="@container flex w-full flex-1 flex-col items-center justify-center gap-[inherit]">
         {entry ? (
           <>
             <Gallery key={entry.revision} entry={entry} />
