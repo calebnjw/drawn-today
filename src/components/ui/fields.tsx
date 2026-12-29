@@ -1,11 +1,10 @@
 import type { ComponentProps, ReactNode } from "react";
 
 type FieldProps = ComponentProps<"input"> & {
-  variant?: "default" | "subject" | "compact";
+  variant?: "default" | "compact";
 };
 const fields = {
   default: "w-full rounded-sm px-4 py-2.5",
-  subject: "w-full rounded-sm p-4 text-lg",
   compact: "w-32 flex-none rounded-md px-2 py-1 text-label-sm",
 };
 

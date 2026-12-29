@@ -13,15 +13,23 @@ export type StagedImage =
   (Photo & { file?: never }) | (Pick<Photo, "id" | "name"> & { file: File });
 export type Draft = {
   date: string;
+  assignment: string | null;
   custom: boolean;
+  unknown: boolean;
   subject: string;
   tools: ToolSelection[];
   images: StagedImage[];
 };
-export function createDraft(date: string, entry?: Entry): Draft {
+export function createDraft(
+  date: string,
+  entry?: Entry,
+  assignment: string | null = null,
+): Draft {
   return {
     date,
-    custom: !!entry,
+    assignment: entry ? entry.assignedPrompt : assignment,
+    custom: entry ? entry.promptUsage !== "followed" : false,
+    unknown: entry?.promptUsage === "unknown",
     subject: entry?.prompt ?? "",
     tools: entry?.toolIds.map((id) => ({ id })) ?? [],
     images: entry?.images ?? [],
@@ -36,9 +44,12 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   const state = useState<Draft>();
   return <DraftContext value={state}>{children}</DraftContext>;
 }
-export function useDailyDraft(date: string) {
+export function useDailyDraft(date: string, assignment: string | null) {
   const state = useContext(DraftContext);
   if (!state) throw new Error("Missing DraftProvider");
   const [draft, setDraft] = state;
-  return [draft?.date === date ? draft : createDraft(date), setDraft] as const;
+  return [
+    draft?.date === date ? draft : createDraft(date, undefined, assignment),
+    setDraft,
+  ] as const;
 }

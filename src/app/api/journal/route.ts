@@ -21,9 +21,19 @@ import {
   discard,
   drawings,
 } from "@/server/supabase";
-import { type Photo, type ToolAction, type ToolSelection } from "@/journal";
+import type { Photo, ToolAction, ToolSelection, PromptUsage } from "@/journal";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function validUsage(
+  choice: FormDataEntryValue | null,
+  assignment: string | null,
+  previous?: PromptUsage,
+): choice is PromptUsage {
+  if (choice === "unknown") return previous === "unknown";
+  if (assignment) return choice === "custom" || choice === "followed";
+  return previous !== "unknown" && choice === "unassigned";
+}
+
 function parseTools(values: FormDataEntryValue[]): ToolSelection[] | null {
   const tools: ToolSelection[] = [];
   const seen = new Set<string>();
@@ -192,7 +202,21 @@ export async function POST(req: NextRequest) {
     return error("Only today can be submitted.");
   if ((prior?.revision ?? "") !== data.get("revision"))
     return error("This day has changed. Reload before saving.", 409);
-  const prompt = String(data.get("prompt") ?? "").trim();
+  const expectedAssignment = prior
+    ? prior.assignedPrompt
+    : (current.assignments[date] ?? null);
+  if (!prior && data.get("expectedAssignment") !== (expectedAssignment ?? ""))
+    return error(
+      "The prompt changed. Review the latest prompt before saving.",
+      409,
+    );
+  const promptUsage = data.get("promptUsage");
+  if (!validUsage(promptUsage, expectedAssignment, prior?.promptUsage))
+    return error("Choose a valid drawing subject.");
+  const prompt =
+    promptUsage === "followed"
+      ? expectedAssignment
+      : String(data.get("prompt") ?? "").trim();
   const tools = parseTools(data.getAll("tools"));
   const files = data.getAll("images");
   if (!prompt || prompt.length > 500 || !tools || !files.length)
@@ -258,9 +282,22 @@ export async function POST(req: NextRequest) {
       images.push({ id, name: file.name, format: "avif" });
     }
   }
-  const entry = { date, tools, prompt, images, revision: randomUUID() };
+  const entry = {
+    date,
+    tools,
+    prompt,
+    images,
+    revision: randomUUID(),
+    promptUsage,
+    expectedAssignment,
+  } as const;
   if (!(await cloudSave(token, entry, prior, pending)))
-    return error("This day has changed. Reload before saving.", 409);
+    return error(
+      prior
+        ? "This day has changed. Reopen the entry before saving."
+        : "This day has changed. Review the latest prompt before saving.",
+      409,
+    );
   return json(await state(req));
 }
 

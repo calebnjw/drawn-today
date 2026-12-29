@@ -3,7 +3,14 @@ export type ToolSelection =
   { id: string; restore?: boolean } | { name: string };
 export type ToolAction = "rename" | "retire" | "restore" | "move";
 export type Photo = { name: string; id: string; format: "webp" | "avif" };
+export type PromptUsage = "followed" | "custom" | "unassigned" | "unknown";
 export type Entry = {
+  assignedPrompt: string | null;
+  customSubject: string | null;
+  promptUsage: PromptUsage;
+  followedPrompt: boolean | null;
+  createdAt: string | null;
+  updatedAt: string | null;
   date: string;
   prompt: string;
   tools: string[];

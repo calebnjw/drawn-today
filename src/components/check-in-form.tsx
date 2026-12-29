@@ -6,30 +6,25 @@ import type { Draft } from "./draft";
 import ImageTray from "./image-tray";
 import ToolPicker from "./tool-picker";
 import { Button } from "./ui/button";
-import { Checkbox, InputField } from "./ui/fields";
+import { Checkbox } from "./ui/fields";
 
 type Props = {
   draft: Draft;
   onChange: (draft: Draft) => void;
   save: (form: FormData) => Promise<void>;
   revision?: string;
-  cancel?: () => void;
 };
-export default function Editor({
-  draft,
-  onChange,
-  save,
-  revision,
-  cancel,
-}: Props) {
+export function useEntryForm({ draft, onChange, save, revision }: Props) {
   const { date, subject, tools, images } = draft;
   const {
     data: { assignments },
   } = useJournal();
-  const assignment = assignments[date];
+  const assignment = draft.assignment;
+  const latest = assignments[date] ?? null;
+  const changed = revision === undefined && latest !== assignment;
   const custom = draft.custom || !assignment;
-  const editing = revision !== undefined;
   const [busy, setBusy] = useState(false);
+  const saveDisabled = !images.length || busy || changed;
   const [error, setError] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   function update(change: Partial<Draft>) {
@@ -39,19 +34,30 @@ export default function Editor({
   const subjectProps = {
     "aria-label": "Drawing subject",
     maxLength: 500,
-    value: subject,
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    value: custom ? subject : assignment,
+    onChange: (event: ChangeEvent<HTMLTextAreaElement>) =>
       update({ subject: event.target.value, custom: true }),
   };
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!images.length || busy) return;
+    if (saveDisabled) return;
     const prompt = custom ? subject.trim() : assignment;
     if (!prompt) return setError("Enter a drawing subject.");
     const data = new FormData();
     data.set("date", date);
     data.set("revision", revision ?? "");
     data.set("prompt", prompt);
+    data.set("expectedAssignment", assignment ?? "");
+    data.set(
+      "promptUsage",
+      draft.unknown
+        ? "unknown"
+        : !assignment
+          ? "unassigned"
+          : custom
+            ? "custom"
+            : "followed",
+    );
     tools.forEach((t) =>
       data.append(
         "tools",
@@ -69,121 +75,143 @@ export default function Editor({
       setBusy(false);
     }
   }
+  const promptChoice = assignment && (
+    <Checkbox
+      checked={custom}
+      onChange={(e) => update({ custom: e.target.checked, unknown: false })}
+    >
+      I drew something different from the prompt
+    </Checkbox>
+  );
+  const uploadButton = (
+    <>
+      <input
+        ref={picker}
+        type="file"
+        accept={imageTypes.join(",")}
+        multiple
+        hidden
+        onChange={(e) => {
+          const selected = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          const message = selectionError([
+            ...images.flatMap((image) => image.file ?? []),
+            ...selected,
+          ]);
+          if (message) return setError(message);
+          const files = selected.map((file) => ({
+            file,
+            name: file.name,
+            id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
+          }));
+          update({ images: [...images, ...files] });
+        }}
+      />
+      <Button
+        variant="upload"
+        className={revision === undefined ? "sm:flex-1" : "w-full py-2.5"}
+        onClick={() => picker.current?.click()}
+      >
+        <RiUploadLine size={16} aria-hidden="true" />
+        Upload Images
+      </Button>
+    </>
+  );
+  return {
+    draft,
+    update,
+    submit,
+    saveDisabled,
+    busy,
+    error,
+    assignment,
+    latest,
+    changed,
+    custom,
+    subjectProps,
+    promptChoice,
+    uploadButton,
+  };
+}
+
+export default function Editor(props: Props) {
+  const {
+    draft: { tools, images },
+    update,
+    submit,
+    saveDisabled,
+    busy,
+    error,
+    assignment,
+    latest,
+    changed,
+    custom,
+    subjectProps,
+    promptChoice,
+    uploadButton,
+  } = useEntryForm(props);
   return (
     <form
-      className={`flex w-full flex-col items-center gap-4 ${editing ? "" : "max-w-5xl flex-1 sm:gap-8"}`}
+      className="flex w-full max-w-5xl flex-1 flex-col items-center gap-4 sm:gap-8"
       onSubmit={submit}
     >
-      <section
-        className={`flex w-full flex-col items-center justify-center gap-4 ${editing ? "" : "flex-1 py-4 sm:gap-6 sm:py-8"}`}
-      >
-        {editing ? (
-          <InputField
-            {...subjectProps}
-            variant="subject"
-            placeholder="What did you draw today?"
-          />
-        ) : (
-          <>
-            <div className="grid w-full grid-cols-1 place-items-center text-center font-prompt text-4xl leading-tight text-light-on-surface dark:text-dark-on-surface text-balance wrap-anywhere sm:text-6xl lg:text-[76px]">
-              <h1
-                aria-hidden={custom}
-                className="col-start-1 row-start-1 transition-opacity duration-240 ease-surface-enter aria-hidden:pointer-events-none aria-hidden:opacity-0 motion-reduce:transition-none"
-              >
-                {assignment}
-              </h1>
-              {custom && (
-                <textarea
-                  {...subjectProps}
-                  autoFocus
-                  rows={1}
-                  className="col-start-1 row-start-1 -my-[0.125em] field-sizing-content w-full resize-none appearance-none border-0 bg-transparent px-2 py-[0.125em] text-center caret-current outline-none transition-opacity duration-240 ease-surface-enter motion-reduce:transition-none starting:opacity-0"
-                />
-              )}
-            </div>
-            {assignment && (
-              <Checkbox
-                checked={custom}
-                onChange={(e) => update({ custom: e.target.checked })}
-              >
-                I drew something different from the prompt
-              </Checkbox>
-            )}
-          </>
+      <section className="flex w-full flex-1 flex-col items-center justify-center gap-4 py-4 sm:gap-6 sm:py-8">
+        {changed && (
+          <div role="alert" className="flex flex-col items-center gap-2">
+            <p>
+              {latest
+                ? "The prompt changed to “" + latest + "”."
+                : "The scheduled prompt was removed."}
+            </p>
+            <Button
+              className="rounded-md px-3 py-2"
+              onClick={() => update({ assignment: latest })}
+            >
+              Update draft prompt
+            </Button>
+          </div>
         )}
+        <div className="grid w-full grid-cols-1 place-items-center text-center font-prompt text-4xl leading-tight text-light-on-surface dark:text-dark-on-surface text-balance wrap-anywhere sm:text-6xl lg:text-[76px]">
+          <h1
+            aria-hidden={custom}
+            className="col-start-1 row-start-1 transition-opacity duration-240 ease-surface-enter aria-hidden:pointer-events-none aria-hidden:opacity-0 motion-reduce:transition-none"
+          >
+            {assignment}
+          </h1>
+          {custom && (
+            <textarea
+              {...subjectProps}
+              autoFocus
+              rows={1}
+              className="col-start-1 row-start-1 -my-[0.125em] field-sizing-content w-full resize-none appearance-none border-0 bg-transparent px-2 py-[0.125em] text-center caret-current outline-none transition-opacity duration-240 ease-surface-enter motion-reduce:transition-none starting:opacity-0"
+            />
+          )}
+        </div>
+        {promptChoice}
       </section>
-      <div
-        className={`flex w-full flex-col items-center gap-4 pb-1 ${editing ? "" : "max-w-2xl"}`}
-      >
-        <ToolPicker
-          selected={tools}
-          onChange={(tools) => update({ tools })}
-          wrap={editing}
-        />
-        <div
-          className={`flex w-full flex-col items-center gap-2 ${editing ? "" : "max-w-xl"}`}
-        >
+      <div className="flex w-full max-w-2xl flex-col items-center gap-4 pb-1">
+        <ToolPicker selected={tools} onChange={(tools) => update({ tools })} />
+        <div className="flex w-full max-w-xl flex-col items-center gap-2">
           {images.length > 0 && (
             <ImageTray
               images={images}
               onChange={(images) => update({ images })}
             />
           )}
-          <input
-            ref={picker}
-            type="file"
-            accept={imageTypes.join(",")}
-            multiple
-            hidden
-            onChange={(e) => {
-              const selected = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              const message = selectionError([
-                ...images.flatMap((image) => image.file ?? []),
-                ...selected,
-              ]);
-              if (message) return setError(message);
-              const files = selected.map((file) => ({
-                file,
-                name: file.name,
-                id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
-              }));
-              update({ images: [...images, ...files] });
-            }}
-          />
           <div className="actions">
-            <Button
-              variant="upload"
-              className="sm:flex-1"
-              onClick={() => picker.current?.click()}
-            >
-              <RiUploadLine size={16} aria-hidden="true" />
-              Upload Images
-            </Button>
-            {editing && (
-              <Button
-                variant="secondary"
-                className="sm:flex-1"
-                disabled={busy}
-                onClick={cancel}
-              >
-                Cancel
-              </Button>
-            )}
+            {uploadButton}
             <Button
               variant="primary"
               type="submit"
               className="sm:flex-1"
-              disabled={!images.length || busy}
+              disabled={saveDisabled}
             >
-              {busy ? "Saving…" : editing ? "Save" : "Submit Check-in"}
+              {busy ? "Saving…" : "Submit Check-in"}
             </Button>
           </div>
           {!images.length && (
             <small className="text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              {editing
-                ? "Upload at least one image to save."
-                : "Upload at least one image to submit today's check-in."}
+              Upload at least one image to submit today&apos;s check-in.
             </small>
           )}
           {error && <p role="alert">{error}</p>}

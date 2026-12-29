@@ -9,7 +9,9 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
   const { db, owner, session, migrate } = await database(t);
   await migrate("202612290004_catalog");
   await migrate("202612290005_avif");
+  await migrate("202612290006_history");
   if (!legacyTools) await migrate("202612290007_move_tool");
+  await migrate("202612300008_prompt_day");
   await db.exec(`insert into drawn.owner(user_id) values ('${owner}')`);
   const email = "test@example.com";
   const password = randomUUID();
@@ -73,6 +75,11 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
               body.operation,
               body.new_name,
             ]);
+          if (route.endsWith("/import_journal_entry"))
+            return tx.query(
+              "select public.import_journal_entry($1) as result",
+              [JSON.stringify(body.payload)],
+            );
           if (route.endsWith("/save_journal_entry"))
             return tx.query(
               "select public.save_journal_entry($1,$2) as result",

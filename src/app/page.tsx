@@ -12,10 +12,10 @@ const Login = dynamic(() => import("@/components/login"));
 
 export default function Today() {
   const {
-    data: { today, entries, signedIn },
+    data: { today, entries, signedIn, assignments },
     save,
   } = useJournal();
-  const [draft, setDraft] = useDailyDraft(today);
+  const [draft, setDraft] = useDailyDraft(today, assignments[today] ?? null);
   const [pending, setPending] = useState<FormData>();
   const [error, setError] = useState("");
 

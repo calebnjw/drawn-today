@@ -9,11 +9,11 @@ import { useJournal } from "./journal-provider";
 export default function ToolPicker({
   selected,
   onChange,
-  wrap,
+  savedIds,
 }: {
   selected: ToolSelection[];
   onChange: (tools: ToolSelection[]) => void;
-  wrap: boolean;
+  savedIds?: string[];
 }) {
   const {
     data: { catalog },
@@ -33,6 +33,15 @@ export default function ToolPicker({
         value: selectedIds.get(t.id) ?? { id: t.id },
       })),
   ];
+  // Keep the saved chips in their original positions while toggling tools.
+  if (savedIds) {
+    const positions = new Map(savedIds.map((id, i) => [id, i]));
+    const position = (tool: ToolSelection) =>
+      "id" in tool
+        ? (positions.get(tool.id) ?? savedIds.length)
+        : savedIds.length;
+    options.sort((a, b) => position(a.value) - position(b.value));
+  }
   function commit(value: string) {
     setAdding(false);
     const name = value.trim();
@@ -51,43 +60,45 @@ export default function ToolPicker({
       onChange([...selected, { name }]);
     }
   }
+  const addTool = adding ? (
+    <InputField
+      autoFocus
+      variant="compact"
+      maxLength={80}
+      aria-label="New tool"
+      placeholder="Tool name..."
+      onBlur={(e) => commit(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing) return;
+        if (e.key === "Escape") {
+          e.currentTarget.value = "";
+          setAdding(false);
+        }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  ) : (
+    <Chip variant="assist" onClick={() => setAdding(true)}>
+      <RiAddLine size={14} aria-hidden="true" />
+      Add tool
+    </Chip>
+  );
   return (
     <div
       role="group"
       aria-label="Tools and mediums"
-      className={`flex max-w-full items-center gap-1 p-1 ${wrap ? "flex-wrap" : "overflow-x-auto [scrollbar-width:thin]"}`}
+      className={`flex max-w-full items-center ${savedIds ? "flex-wrap gap-2" : "gap-1 overflow-x-auto p-1 [scrollbar-width:thin]"}`}
     >
-      {adding ? (
-        <InputField
-          autoFocus
-          variant="compact"
-          maxLength={80}
-          aria-label="New tool"
-          placeholder="Tool name..."
-          onBlur={(e) => commit(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return;
-            if (e.key === "Escape") {
-              e.currentTarget.value = "";
-              setAdding(false);
-            }
-            if (e.key === "Enter") {
-              e.preventDefault();
-              e.currentTarget.blur();
-            }
-          }}
-        />
-      ) : (
-        <Chip variant="assist" onClick={() => setAdding(true)}>
-          <RiAddLine size={14} aria-hidden="true" />
-          Add tool
-        </Chip>
-      )}
+      {!savedIds && addTool}
       {options.map(({ label, value: tool }) => {
         const active = selected.includes(tool);
         return (
           <Chip
             variant="filter"
+            wrap={!!savedIds}
             key={"id" in tool ? tool.id : "new:" + tool.name}
             selected={active}
             onClick={() =>
@@ -102,6 +113,7 @@ export default function ToolPicker({
           </Chip>
         );
       })}
+      {savedIds && addTool}
     </div>
   );
 }

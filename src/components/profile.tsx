@@ -1,57 +1,181 @@
 "use client";
-import { RiEditLine } from "@remixicon/react";
-import Image from "next/image";
+import { RiArrowLeftLine, RiEditLine, RiLogoutBoxLine } from "@remixicon/react";
 import Link from "next/link";
 import { useState } from "react";
-import { imageUrl, label, type Entry } from "@/journal";
+import { label, type Entry } from "@/journal";
 import { useJournal } from "./journal-provider";
 import ManageTools from "./manage-tools";
 import Login from "./login";
-import Editor from "./check-in-form";
+import { useEntryForm } from "./check-in-form";
+import { ImageGrid } from "./image-tray";
+import ToolPicker from "./tool-picker";
 import { createDraft } from "./draft";
 import { Badge } from "./ui/badge";
 import { Button, ButtonLink } from "./ui/button";
 import { Tags } from "./ui/chip";
 
-function EditEntry({ entry, close }: { entry: Entry; close: () => void }) {
-  const { save } = useJournal();
-  const [draft, setDraft] = useState(() => createDraft(entry.date, entry));
+function EntryDate({ date }: { date: string }) {
+  const {
+    data: { today },
+  } = useJournal();
   return (
-    <Editor
-      draft={draft}
-      onChange={setDraft}
-      revision={entry.revision}
-      cancel={close}
-      save={async (form) => {
-        await save(form);
-        close();
-      }}
-    />
+    <Link
+      href={date === today ? "/" : "/journal/" + date}
+      prefetch={false}
+      className="hover:text-light-primary hover:underline dark:hover:text-dark-primary"
+    >
+      <time dateTime={date} className="counter">
+        {label(date)}
+      </time>
+    </Link>
   );
 }
 
-function EntrySummary({ entry }: { entry: Entry }) {
+function EditEntry({ entry, close }: { entry: Entry; close: () => void }) {
+  const { save } = useJournal();
+  const [draft, setDraft] = useState(() => createDraft(entry.date, entry));
+  const editor = useEntryForm({
+    draft,
+    onChange: setDraft,
+    revision: entry.revision,
+    save: async (form) => {
+      await save(form);
+      close();
+    },
+  });
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-6">
-      <div className="grid grid-cols-2 gap-2">
-        {entry.images.map((photo) => (
-          <div
-            key={photo.id}
-            className="relative aspect-4/3 overflow-hidden rounded-lg border border-light-outline-variant dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest"
+    <form className="flex flex-col gap-4" onSubmit={editor.submit}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <EntryDate date={entry.date} />
+          <span className="max-[389px]:sr-only">
+            <Badge variant="editing">Editing</Badge>
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 max-[410px]:[&>button]:px-2">
+          <Button
+            variant="secondary"
+            compact
+            disabled={editor.busy}
+            onClick={close}
           >
-            <Image
-              src={imageUrl(photo)}
-              alt={photo.name}
-              fill
-              className="object-cover"
-              sizes="(max-width: 767px) 45vw, 190px"
-            />
-          </div>
-        ))}
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            type="submit"
+            compact
+            disabled={editor.saveDisabled}
+          >
+            {editor.busy ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      </div>
+      <EntryContent entry={entry} editor={editor} />
+      {editor.error && <p role="alert">{editor.error}</p>}
+    </form>
+  );
+}
+
+const savedTime = new Intl.DateTimeFormat("en-SG", {
+  timeZone: "Asia/Singapore",
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+function SaveTime({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null;
+  return (
+    <span>
+      {label}{" "}
+      <time dateTime={value}>{savedTime.format(new Date(value))} SGT</time>
+    </span>
+  );
+}
+
+function EntryContent({
+  entry,
+  editor,
+}: {
+  entry: Entry;
+  editor?: ReturnType<typeof useEntryForm>;
+}) {
+  const images = editor?.draft.images ?? entry.images;
+  const custom = editor
+    ? editor.custom && !!editor.assignment
+    : entry.promptUsage === "custom";
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-6">
+      <div className="flex flex-col gap-2">
+        {images.length > 0 && (
+          <ImageGrid
+            profile
+            images={images}
+            onChange={
+              editor ? (images) => editor.update({ images }) : undefined
+            }
+          />
+        )}
+        {editor && (
+          <>
+            {editor.uploadButton}
+            {images.length ? (
+              <div className="flex items-center justify-between text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                <span>
+                  {images.length} {images.length === 1 ? "image" : "images"}
+                </span>
+                <Button
+                  variant="text"
+                  onClick={() => editor.update({ images: [] })}
+                >
+                  Clear all
+                </Button>
+              </div>
+            ) : (
+              <small className="text-center text-body-sm">
+                Upload at least one image to save.
+              </small>
+            )}
+          </>
+        )}
       </div>
       <div className="flex flex-col gap-4">
-        <h2 className="caption">{entry.prompt}</h2>
-        <Tags tools={entry.tools} />
+        {editor ? (
+          <>
+            <textarea
+              {...editor.subjectProps}
+              rows={1}
+              placeholder="What did you draw today?"
+              className="caption field-sizing-content w-full resize-none bg-transparent p-0 shadow-[0_1px_0] shadow-light-outline-variant focus:shadow-light-primary dark:shadow-dark-outline-variant dark:focus:shadow-dark-primary"
+            />
+            <ToolPicker
+              selected={editor.draft.tools}
+              savedIds={entry.toolIds}
+              onChange={(tools) => editor.update({ tools })}
+            />
+          </>
+        ) : (
+          <>
+            <h2 className="caption">{entry.prompt}</h2>
+            <Tags tools={entry.tools} />
+          </>
+        )}
+        <div className="flex flex-col gap-1 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {editor?.promptChoice}
+          {custom && (
+            <p className="wrap-anywhere">
+              Original prompt · {entry.assignedPrompt}
+            </p>
+          )}
+          {!editor && entry.promptUsage === "followed" && (
+            <p>Followed the prompt</p>
+          )}
+          {entry.promptUsage === "unknown" && <p>Prompt history unavailable</p>}
+          {entry.promptUsage === "unassigned" && <p>No prompt assigned</p>}
+          <SaveTime label="Published" value={entry.createdAt} />
+          {entry.updatedAt !== entry.createdAt && (
+            <SaveTime label="Edited" value={entry.updatedAt} />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -59,7 +183,7 @@ function EntrySummary({ entry }: { entry: Entry }) {
 
 export default function Profile() {
   const {
-    data: { entries, signedIn, today },
+    data: { entries, signedIn },
     signOut,
   } = useJournal();
   const [editing, setEditing] = useState<Entry>();
@@ -68,10 +192,13 @@ export default function Profile() {
   const list = Object.values(entries).sort((a, b) =>
     b.date.localeCompare(a.date),
   );
+  const eligible = list.filter((entry) => entry.followedPrompt != null);
+  const followed = eligible.filter((entry) => entry.followedPrompt).length;
   return (
     <>
       <div className="actions">
         <ButtonLink className="sm:flex-1" href="/">
+          <RiArrowLeftLine size={16} aria-hidden="true" />
           Return to Daily Check-in
         </ButtonLink>
         <Button
@@ -87,6 +214,7 @@ export default function Profile() {
             }
           }}
         >
+          <RiLogoutBoxLine size={16} aria-hidden="true" />
           Sign out
         </Button>
       </div>
@@ -98,37 +226,36 @@ export default function Profile() {
           <Badge>{list.length}</Badge>
         </div>
         <small className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Edit prompts, tools, or uploaded images for past submissions.
+          Prompt follow rate ·{" "}
+          {eligible.length
+            ? Math.round((100 * followed) / eligible.length) +
+              "% (" +
+              followed +
+              " of " +
+              eligible.length +
+              ")"
+            : "No eligible entries"}
         </small>
       </div>
       {list.map((entry) => (
         <article key={entry.date} className="card">
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              href={entry.date === today ? "/" : "/journal/" + entry.date}
-              prefetch={false}
-              className="hover:text-light-primary hover:underline dark:hover:text-dark-primary"
-            >
-              <time dateTime={entry.date} className="counter">
-                {label(entry.date)}
-              </time>
-            </Link>
-            {editing?.date === entry.date ? (
-              <Badge variant="editing">Editing</Badge>
-            ) : (
-              <Button
-                className="gap-1 rounded-sm px-3 py-1.5 text-xs"
-                onClick={() => setEditing(entry)}
-              >
-                <RiEditLine size={16} aria-hidden="true" />
-                Edit
-              </Button>
-            )}
-          </div>
           {editing?.date === entry.date ? (
             <EditEntry entry={editing} close={() => setEditing(undefined)} />
           ) : (
-            <EntrySummary entry={entry} />
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <EntryDate date={entry.date} />
+                <Button
+                  compact
+                  className="gap-1"
+                  onClick={() => setEditing(entry)}
+                >
+                  <RiEditLine size={16} aria-hidden="true" />
+                  Edit
+                </Button>
+              </div>
+              <EntryContent entry={entry} />
+            </>
           )}
         </article>
       ))}
