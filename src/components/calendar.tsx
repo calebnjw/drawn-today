@@ -1,4 +1,10 @@
-import { useId, useRef, useState } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
@@ -14,15 +20,55 @@ const arrow = "h-10 w-8 rounded-lg wide:w-10";
 const slide = "h-12 w-11 rounded-lg";
 const navigationIcon = { size: "1.5em", "aria-hidden": true };
 
+function MobileDayLabel({
+  date,
+  children,
+}: {
+  date: string;
+  children: ReactNode;
+}) {
+  const previous = useRef(date);
+  const labelRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = date;
+    const node = labelRef.current;
+    if (
+      !node?.offsetWidth ||
+      from === date ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+
+    const animation = node.animate(
+      [
+        { transform: `translateX(${date > from ? 10 : -10}px)`, opacity: 0.25 },
+        { transform: "translateX(0)", opacity: 1 },
+      ],
+      { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    );
+    return () => animation.cancel();
+  }, [date]);
+
+  return (
+    <span
+      ref={labelRef}
+      className="inline-flex items-center gap-1.5 max-[360px]:gap-px"
+    >
+      {children}
+    </span>
+  );
+}
+
 export default function Calendar({
   date,
   data: { today, entries, assignments },
   select,
 }: Props) {
   const monday = shift(date, -((new Date(date).getUTCDay() + 6) % 7));
-  // Anchor mobile groups to yesterday / today / tomorrow, including on history navigation.
-  const daysAgo = (Date.parse(today) - Date.parse(date)) / 86400000;
-  const start = shift(today, -1 - 3 * Math.floor((daysAgo + 1) / 3));
+  const previousDay = shift(date, -1);
+  const nextDay = shift(date, 1);
   const [hover, setHover] = useState<string>();
   const tip = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
@@ -36,17 +82,31 @@ export default function Calendar({
     tip.current.style.left = Math.min(x + 14, window.innerWidth - 288) + "px";
     tip.current.style.top = y + 18 + "px";
   }
-  function day(key: string, mobile: boolean) {
+  function day(key: string, mobileSlot?: number) {
+    const mobile = mobileSlot !== undefined;
     const number = Number(key.slice(-2));
     const submitted = !!entries[key];
+    const content = (
+      <>
+        {label(key, true)}
+        {submitted ? (
+          <Badge variant="day">{number}</Badge>
+        ) : (
+          <span className="counter grid size-6 place-items-center text-light-on-surface dark:text-dark-on-surface">
+            {number}
+          </span>
+        )}
+      </>
+    );
     return (
       <Button
-        key={key}
+        // Keep the three mobile frames fixed while their date labels change.
+        key={mobileSlot ?? key}
         className={`min-w-0 flex-1 rounded-lg text-light-on-surface-variant dark:text-dark-on-surface-variant
           aria-pressed:border-2 aria-pressed:border-light-primary aria-pressed:bg-light-surface-container-low aria-pressed:text-light-primary
           dark:aria-pressed:border-dark-primary dark:aria-pressed:bg-dark-surface-container-high dark:aria-pressed:text-dark-primary
           aria-pressed:enabled:hover:border-light-primary dark:aria-pressed:enabled:hover:border-dark-primary
-          ${mobile ? "h-12 gap-1.5 max-[360px]:gap-px" : "h-10 gap-px wide:gap-1.5"}`}
+          ${mobile ? "h-12 overflow-hidden" : "h-10 gap-px wide:gap-1.5"}`}
         aria-label={label(key) + (submitted ? ", submitted" : "")}
         aria-pressed={key === date}
         aria-describedby={!mobile && hover === key ? tooltipId : undefined}
@@ -73,13 +133,10 @@ export default function Calendar({
         onMouseLeave={() => setHover(undefined)}
         onBlur={() => setHover(undefined)}
       >
-        {label(key, true)}
-        {submitted ? (
-          <Badge variant="day">{number}</Badge>
+        {mobile ? (
+          <MobileDayLabel date={key}>{content}</MobileDayLabel>
         ) : (
-          <span className="counter grid size-6 place-items-center text-light-on-surface dark:text-dark-on-surface">
-            {number}
-          </span>
+          content
         )}
       </Button>
     );
@@ -89,43 +146,47 @@ export default function Calendar({
       <div
         role="group"
         aria-label="Week navigation"
-        className="order-3 hidden w-full items-center gap-1 text-xs sm:flex lg:absolute lg:left-1/2 lg:w-[calc(100%-388px)] lg:-translate-x-1/2 wide:w-[min(820px,calc(100%-420px))] wide:gap-2"
+        className="hidden w-full items-center gap-2 text-xs sm:flex lg:absolute lg:top-2 lg:left-1/2 lg:w-[calc(100%-388px)] lg:-translate-x-1/2 wide:w-[min(820px,calc(100%-420px))]"
       >
-        <Button
-          className={arrow}
-          aria-label="Previous week"
-          onClick={() => go(shift(date, -7))}
-        >
-          <RiSkipLeftLine {...navigationIcon} />
-        </Button>
-        <Button
-          className={arrow}
-          aria-label="Previous day"
-          onClick={() => go(shift(date, -1))}
-        >
-          <RiArrowLeftSLine {...navigationIcon} />
-        </Button>
-        <div className="flex flex-1 gap-1 wide:mx-2">
-          {Array.from({ length: 7 }, (_, i) => day(shift(monday, i), false))}
+        <div className="flex gap-1">
+          <Button
+            className={arrow}
+            aria-label="Previous week"
+            onClick={() => go(shift(date, -7))}
+          >
+            <RiSkipLeftLine {...navigationIcon} />
+          </Button>
+          <Button
+            className={arrow}
+            aria-label="Previous day"
+            onClick={() => go(previousDay)}
+          >
+            <RiArrowLeftSLine {...navigationIcon} />
+          </Button>
+        </div>
+        <div className="flex flex-1 gap-1">
+          {Array.from({ length: 7 }, (_, i) => day(shift(monday, i)))}
+        </div>
+        <div className="flex gap-1">
+          <Button
+            className={arrow}
+            aria-label="Next day"
+            disabled={date === today}
+            onClick={() => go(nextDay)}
+          >
+            <RiArrowRightSLine {...navigationIcon} />
+          </Button>
+          <Button
+            className={arrow}
+            aria-label="Next week"
+            disabled={shift(monday, 7) > today}
+            onClick={() => go(shift(date, 7))}
+          >
+            <RiSkipRightLine {...navigationIcon} />
+          </Button>
         </div>
         <Button
-          className={arrow}
-          aria-label="Next day"
-          disabled={date === today}
-          onClick={() => go(shift(date, 1))}
-        >
-          <RiArrowRightSLine {...navigationIcon} />
-        </Button>
-        <Button
-          className={arrow}
-          aria-label="Next week"
-          disabled={shift(monday, 7) > today}
-          onClick={() => go(shift(date, 7))}
-        >
-          <RiSkipRightLine {...navigationIcon} />
-        </Button>
-        <Button
-          className="ml-1 h-10 rounded-lg px-3 wide:ml-0"
+          className="h-10 rounded-lg px-3"
           disabled={date === today}
           onClick={() => go(today)}
         >
@@ -135,21 +196,23 @@ export default function Calendar({
       <div
         role="group"
         aria-label="Three-day navigation"
-        className="order-3 flex w-full items-center gap-1.5 text-xs sm:hidden"
+        className="flex w-full items-center gap-2 text-xs sm:hidden"
       >
         <Button
           className={slide}
-          aria-label="Previous three days"
-          onClick={() => go(shift(date, -3))}
+          aria-label="Previous day"
+          onClick={() => go(previousDay)}
         >
           <RiArrowLeftSLine {...navigationIcon} />
         </Button>
-        {Array.from({ length: 3 }, (_, i) => day(shift(start, i), true))}
+        <div className="flex min-w-0 flex-1 gap-1">
+          {[previousDay, date, nextDay].map((key, slot) => day(key, slot))}
+        </div>
         <Button
           className={slide}
-          aria-label="Next three days"
-          disabled={shift(start, 3) > today}
-          onClick={() => go(shift(date, 3))}
+          aria-label="Next day"
+          disabled={date === today}
+          onClick={() => go(nextDay)}
         >
           <RiArrowRightSLine {...navigationIcon} />
         </Button>
@@ -159,7 +222,7 @@ export default function Calendar({
         ref={tip}
         role="tooltip"
         hidden={!hover}
-        className="pointer-events-none fixed z-10 max-h-[75vh] max-w-[272px] overflow-hidden rounded-lg border border-light-on-surface bg-light-surface-container-lowest px-4 py-3 text-center font-prompt text-base wrap-anywhere text-light-on-surface dark:border-dark-on-surface-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface max-sm:hidden"
+        className="pointer-events-none fixed z-10 max-h-[75vh] max-w-[272px] overflow-hidden rounded-lg border border-light-on-surface bg-light-surface-container-lowest px-4 py-3 text-center font-prompt text-2xl wrap-anywhere text-light-on-surface dark:border-dark-on-surface-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface max-sm:hidden"
       >
         {hover &&
           (entries[hover]?.prompt ??
@@ -167,11 +230,6 @@ export default function Calendar({
             (hover === today
               ? "Draw your own subject"
               : "No check-in on this day"))}
-        {hover && !!entries[hover]?.tools.length && (
-          <span className="mt-1 block font-sans text-label-sm text-light-primary dark:text-dark-primary">
-            {entries[hover].tools.join(" · ")}
-          </span>
-        )}
       </div>
     </>
   );
