@@ -129,6 +129,8 @@ test(
     const entry = new FormData();
     entry.set("date", today);
     entry.set("prompt", "Blue sky");
+    entry.set("promptUsage", "custom");
+    entry.set("expectedAssignment", "Draw a pair");
     entry.set("revision", "");
     assert.equal((await post(entry)).status, 401);
     const credentials = new URLSearchParams({
@@ -279,10 +281,18 @@ test(
     );
     upload(padded.subarray(0, limit - 1));
     entry.set("tools", "new:Camera");
+    entry.set("expectedAssignment", "Previous assignment");
+    assert.equal((await post(entry, cookie)).status, 409);
+    assert.deepEqual((await get()).entries, {});
+    entry.set("expectedAssignment", "Draw a pair");
     const saved = await post(entry, cookie);
     assert.equal(saved.status, 200);
     const { revision, images, toolIds } = (await saved.json()).entries[today];
-    assert.equal((await get()).assignments[today], "Blue sky");
+    assert.equal((await get()).assignments[today], "Draw a pair");
+    assert.equal((await get()).entries[today].prompt, "Blue sky");
+    const profile = await page("/profile", cookie);
+    assert.match(profile, /Original prompt · (<!-- -->)?Draw a pair/);
+    assert.match(profile, /0% \(0 of 1\)/);
     const rename = new URLSearchParams({
       action: "tool",
       id: toolIds[0],
@@ -352,6 +362,7 @@ test(
         const edit = new URLSearchParams({
           date: today,
           prompt: "Blue sky",
+          promptUsage: "custom",
           revision,
           images: path,
           [path]: "second.jpg",
@@ -451,6 +462,8 @@ test("Supabase staging validates the downloaded object before publishing", async
   const form = new URLSearchParams({
     date: today,
     prompt: "Drawing",
+    promptUsage: "unassigned",
+    expectedAssignment: "",
     revision: "",
     images: path,
     [path]: "sketch.jpg",
@@ -526,7 +539,10 @@ test("recovery imports a missing date once and never overwrites a different entr
   write();
   await assert.rejects(restore(), /No overwrite/);
   const { rows } = await db.query("select public.journal_snapshot() as snap");
-  assert.equal(rows[0].snap.assignments[date], "Recovery");
+  assert.equal(rows[0].snap.assignments[date], undefined);
+  assert.equal(rows[0].snap.entries[date].prompt, "Recovery");
+  assert.equal(rows[0].snap.entries[date].createdAt, null);
+  assert.equal(rows[0].snap.entries[date].promptUsage, "unknown");
   assert.equal(rows[0].snap.catalog.length, 6);
   assert.equal(rows[0].snap.entries[date].images.length, 1);
 });

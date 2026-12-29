@@ -3,7 +3,12 @@ import type { ReactNode } from "react";
 type ChipProps = { children: ReactNode } & (
   | { variant: "tag" }
   | { variant: "assist"; onClick: () => void }
-  | { variant: "filter"; selected: boolean; onClick: () => void }
+  | {
+      variant: "filter";
+      selected: boolean;
+      wrap?: boolean;
+      onClick: () => void;
+    }
 );
 
 const base =
@@ -29,7 +34,7 @@ export function Chip(props: ChipProps) {
   return (
     <button
       type="button"
-      className={`${base} shrink-0 whitespace-nowrap transition-colors ${style}`}
+      className={`${base} ${props.variant === "filter" && props.wrap ? "max-w-full text-left wrap-anywhere" : "shrink-0 whitespace-nowrap"} transition-colors ${style}`}
       aria-pressed={props.variant === "filter" ? props.selected : undefined}
       onClick={props.onClick}
     >

@@ -89,7 +89,10 @@ export async function discard(token: string, paths: string[]) {
 
 export async function cloudSave(
   token: string,
-  entry: Omit<Entry, "tools" | "toolIds"> & { tools: ToolSelection[] },
+  entry: Pick<
+    Entry,
+    "date" | "revision" | "images" | "prompt" | "promptUsage"
+  > & { tools: ToolSelection[]; expectedAssignment: string | null },
   prior: Entry | undefined,
   pending: Map<string, Buffer>,
 ) {

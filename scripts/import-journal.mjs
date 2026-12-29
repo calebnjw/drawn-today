@@ -61,16 +61,22 @@ try {
     return tool ? { id: tool.id } : { name: name.trim() };
   });
   function verifyEntry(saved) {
-    const { toolIds, images, ...original } = saved;
-    original.images = images.map(({ format, ...photo }) => {
-      assert.equal(format, "webp", "A different entry exists. No overwrite.");
-      return photo;
-    });
-    assert.equal(toolIds.length, entry.tools.length);
-    const normalize = (names) => names.map((n) => n.trim().toLowerCase());
+    function legacyFields(record) {
+      return {
+        date: record.date,
+        revision: record.revision,
+        prompt: record.prompt,
+        tools: record.tools.map((name) => name.trim().toLowerCase()),
+        images: record.images.map(({ id, name, format = "webp" }) => ({
+          id,
+          name,
+          format,
+        })),
+      };
+    }
     assert.deepEqual(
-      { ...original, tools: normalize(original.tools) },
-      { ...entry, tools: normalize(entry.tools) },
+      legacyFields(saved),
+      legacyFields(entry),
       "A different entry exists. No overwrite.",
     );
   }
@@ -97,9 +103,13 @@ try {
     );
   }
   if (!existing) {
-    const { data, error } = await db.rpc("save_journal_entry", {
-      payload: { ...entry, tools },
-      expected: null,
+    const { data, error } = await db.rpc("import_journal_entry", {
+      payload: {
+        ...entry,
+        tools,
+        createdAt: entry.createdAt ?? entry.created_at ?? null,
+        updatedAt: entry.updatedAt ?? entry.updated_at ?? null,
+      },
     });
     if (error || !data)
       throw new Error(
