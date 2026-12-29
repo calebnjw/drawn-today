@@ -9,10 +9,7 @@ export default function Login({
 }: {
   onSuccess?: () => Promise<void>;
 }) {
-  const {
-    data: { configured, cloud },
-    signIn,
-  } = useJournal();
+  const { signIn } = useJournal();
   const [visible, setVisible] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [error, setError] = useState("");
@@ -87,17 +84,10 @@ export default function Login({
       >
         Forgot password?
       </Button>
-      {forgot && cloud && (
+      {forgot && (
         <p>
           Manage the owner account in the Supabase dashboard under
           Authentication → Users.
-        </p>
-      )}
-      {!cloud && (forgot || !configured) && (
-        <p className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          To {configured ? "reset the password" : "set up owner access"}, run{" "}
-          <code>npm run owner -- your@email.com</code> in the project directory
-          on the server. Use your own email address.
         </p>
       )}
       {error && <p role="alert">{error}</p>}

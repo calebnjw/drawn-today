@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomUUID, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
-import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import {
   countError,
@@ -12,27 +10,40 @@ import {
   submissionLimit,
 } from "@/image-upload";
 import {
-  cloud,
+  snapshot,
+  cookie,
+  photoResponse,
   cloudLogin,
   cloudLogout,
   cloudSave,
   discard,
   drawings,
 } from "@/server/supabase";
-import { type Photo } from "@/journal";
-import {
-  cookie,
-  digest,
-  path,
-  photoResponse,
-  read,
-  root,
-  snapshot,
-  write,
-} from "@/server/journal";
+import { type Photo, type ToolSelection } from "@/journal";
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function parseTools(values: FormDataEntryValue[]): ToolSelection[] | null {
+  const tools: ToolSelection[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== "string") return null;
+    const split = value.indexOf(":");
+    if (split < 1) return null;
+    const kind = value.slice(0, split);
+    const text = value.slice(split + 1).trim();
+    const key = (kind === "new" ? "name:" : "id:") + text.toLowerCase();
+    if (seen.has(key)) return null;
+    seen.add(key);
+    if (kind === "new" && text && text.length <= 80) tools.push({ name: text });
+    else if ((kind === "id" || kind === "restore") && uuid.test(text))
+      tools.push({ id: text, restore: kind === "restore" });
+    else return null;
+  }
+  return tools;
+}
 
 function state(req: NextRequest) {
-  return snapshot(req.cookies.get(cookie)?.value, req.headers.get("host"));
+  return snapshot(req.cookies.get(cookie)?.value);
 }
 const json = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -51,42 +62,13 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(current, { headers });
 }
 
-const attempts: number[] = [];
 async function login(data: FormData, req: NextRequest) {
-  if (cloud) {
-    const session = await cloudLogin(
-      String(data.get("email")).trim(),
-      String(data.get("password")),
-    );
-    if (!session) return error("Incorrect email or password.", 401);
-    return signedIn(req, session.token, session.maxAge);
-  }
-  const owner = read("owner.json");
-  if (!owner)
-    return error(
-      "Set up the owner using npm run owner -- your@email.com on the server.",
-    );
-  while (attempts.length && attempts[0] < Date.now() - 60000) attempts.shift();
-  if (attempts.length >= 10) return error("Try again in a minute.", 429);
-  attempts.push(Date.now());
-  const key = (await promisify(scrypt)(
+  const session = await cloudLogin(
+    String(data.get("email")).trim(),
     String(data.get("password")),
-    owner.salt,
-    64,
-  )) as Buffer;
-  if (
-    !timingSafeEqual(key, Buffer.from(owner.hash, "hex")) ||
-    String(data.get("email")).trim().toLowerCase() !== owner.email
-  )
-    return error("Incorrect email or password.", 401);
-  const token = randomBytes(32).toString("hex");
-  const maxAge = 60 * 60 * 24 * 30;
-  write("session.json", {
-    hash: digest(token),
-    salt: owner.salt,
-    expires: Date.now() + maxAge * 1000,
-  });
-  return signedIn(req, token, maxAge);
+  );
+  if (!session) return error("Incorrect email or password.", 401);
+  return signedIn(req, session.token, session.maxAge);
 }
 
 function signedIn(req: NextRequest, token: string, maxAge: number) {
@@ -119,9 +101,9 @@ export async function POST(req: NextRequest) {
   if (!req.body) return error("Missing form data.");
   const access =
     !length || length > formOverhead ? await state(req) : undefined;
-  if (length > formOverhead && !access?.canCreate)
+  if (length > formOverhead && !access?.signedIn)
     return error("Sign in as the owner to save.", 401);
-  const limit = access?.canCreate ? bodyLimit : formOverhead;
+  const limit = access?.signedIn ? bodyLimit : formOverhead;
   let received = 0;
   const bounded = req.body.pipeThrough(
     new TransformStream({
@@ -137,7 +119,7 @@ export async function POST(req: NextRequest) {
     data = await new Response(bounded, { headers: req.headers }).formData();
   } catch {
     if (received > limit)
-      return access?.canCreate
+      return access?.signedIn
         ? error(submissionError, 413)
         : error("Sign in as the owner to save.", 401);
     return error("Invalid form data.");
@@ -146,45 +128,36 @@ export async function POST(req: NextRequest) {
   if (action === "login") return login(data, req);
   const token = req.cookies.get(cookie)?.value;
   if (action === "logout") {
-    if (cloud && token) await cloudLogout(token);
-    if (!cloud && (await state(req)).signedIn)
-      rmSync(path("session.json"), { force: true });
+    if (token) await cloudLogout(token);
     const res = json({ ok: true });
     res.cookies.delete(cookie);
     return res;
   }
   const current = access ?? (await state(req));
-  if (cloud && token && current.signedIn) {
-    if (action === "stage") {
-      const path = "staging/" + randomUUID();
-      const { data: upload, error: failure } =
-        await drawings(token).createSignedUploadUrl(path);
-      if (failure) return error("Could not prepare upload.", 502);
-      return json({ path, url: upload.signedUrl });
-    }
-    if (action === "discard") {
-      await discard(token, data.getAll("paths").map(String).filter(isStaged));
-      return json({ ok: true });
-    }
+  if (!token || !current.signedIn)
+    return error("Sign in as the owner to save.", 401);
+  if (action === "stage") {
+    const path = "staging/" + randomUUID();
+    const { data: upload, error: failure } =
+      await drawings(token).createSignedUploadUrl(path);
+    if (failure) return error("Could not prepare upload.", 502);
+    return json({ path, url: upload.signedUrl });
+  }
+  if (action === "discard") {
+    await discard(token, data.getAll("paths").map(String).filter(isStaged));
+    return json({ ok: true });
   }
   const date = String(data.get("date"));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return error("Invalid date.");
   const prior = current.entries[date];
-  if (!current.canCreate || (prior && !current.signedIn))
-    return error("Sign in as the owner to save.", 401);
   if (!prior && date !== current.today)
     return error("Only today can be submitted.");
   if ((prior?.revision ?? "") !== data.get("revision"))
     return error("This day has changed. Reload before saving.", 409);
   const prompt = String(data.get("prompt") ?? "").trim();
-  const tools = [...new Set(data.getAll("tools").map((t) => String(t).trim()))];
+  const tools = parseTools(data.getAll("tools"));
   const files = data.getAll("images");
-  if (
-    !prompt ||
-    prompt.length > 500 ||
-    tools.some((t) => !t || t.length > 80) ||
-    !files.length
-  )
+  if (!prompt || prompt.length > 500 || !tools || !files.length)
     return error("Check the subject, tools and images.");
   const uploads = files.filter(
     (file) => typeof file !== "string" || isStaged(file),
@@ -199,7 +172,7 @@ export async function POST(req: NextRequest) {
   let total = 0;
   let encodedTotal = 0;
   for (let file of files) {
-    if (cloud && token && typeof file === "string" && isStaged(file)) {
+    if (typeof file === "string" && isStaged(file)) {
       const name = data.get(file);
       if (typeof name !== "string") return error("Missing image name.");
       const { data: content } = await drawings(token).download(file);
@@ -247,24 +220,9 @@ export async function POST(req: NextRequest) {
     }
   }
   const entry = { date, tools, prompt, images, revision: randomUUID() };
-  if (cloud) {
-    if (!token) return error("Please sign in again.", 401);
-    return (await cloudSave(token, entry, prior, pending))
-      ? json(entry)
-      : error("This day has changed. Reload before saving.", 409);
-  }
-  const latest = await state(req);
-  if (!latest.canCreate || (prior && !latest.signedIn))
-    return error("Please sign in again.", 401);
-  if (prior?.revision !== latest.entries[date]?.revision)
+  if (!(await cloudSave(token, entry, prior, pending)))
     return error("This day has changed. Reload before saving.", 409);
-  mkdirSync(root, { recursive: true, mode: 0o700 });
-  for (const [id, bytes] of pending) writeFileSync(path(id), bytes);
-  write("entries.json", { ...latest.entries, [date]: entry });
-  prior?.images
-    .filter((p) => !images.some((i) => i.id === p.id))
-    .forEach((p) => rmSync(path(p.id), { force: true }));
-  return json(entry);
+  return json(await state(req));
 }
 
 function isStaged(path: string) {

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { selectionError } from "@/image-upload";
-import type { Entry, Snapshot } from "@/journal";
+import type { Snapshot } from "@/journal";
 
 type JournalActions = {
   data: Snapshot;
@@ -70,7 +70,7 @@ async function saveCloud(form: FormData) {
       submission.append("images", path);
       submission.set(path, file.name);
     }
-    return await post<Entry>(submission);
+    return await post<Snapshot>(submission);
   } finally {
     if (cleanup.has("paths")) await post(cleanup).catch(() => {});
   }
@@ -119,20 +119,14 @@ export default function JournalProvider({
   }, [data]);
 
   async function save(form: FormData) {
-    const saved = await (data.cloud ? saveCloud(form) : post<Entry>(form));
-    setData((old) => ({
-      ...old,
-      entries: { ...old.entries, [saved.date]: saved },
-    }));
+    setData(await saveCloud(form));
   }
   async function signIn(form: FormData) {
     form.set("action", "login");
     await post(form);
     setData((old) => ({
       ...old,
-      configured: true,
       signedIn: true,
-      canCreate: true,
       version: "",
     }));
   }
@@ -143,7 +137,6 @@ export default function JournalProvider({
     setData((old) => ({
       ...old,
       signedIn: false,
-      canCreate: false,
       version: "",
     }));
   }

@@ -12,7 +12,7 @@ const Login = dynamic(() => import("@/components/login"));
 
 export default function Today() {
   const {
-    data: { today, entries, canCreate },
+    data: { today, entries, signedIn },
     save,
   } = useJournal();
   const [draft, setDraft] = useDailyDraft(today);
@@ -34,7 +34,7 @@ export default function Today() {
         draft={draft}
         onChange={setDraft}
         save={async (form) => {
-          if (!canCreate) setPending(form);
+          if (!signedIn) setPending(form);
           else await publish(form);
         }}
       />

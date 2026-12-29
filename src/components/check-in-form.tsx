@@ -51,7 +51,12 @@ export default function Editor({
     data.set("date", date);
     data.set("revision", revision ?? "");
     data.set("prompt", prompt);
-    tools.forEach((t) => data.append("tools", t));
+    tools.forEach((t) =>
+      data.append(
+        "tools",
+        "name" in t ? "new:" + t.name : (t.restore ? "restore:" : "id:") + t.id,
+      ),
+    );
     images.forEach((p) => data.append("images", p.file ?? p.id));
     setBusy(true);
     setError("");
