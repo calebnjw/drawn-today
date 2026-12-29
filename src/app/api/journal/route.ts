@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import sharp, { type Metadata, type Sharp } from "sharp";
+import { error, json, readForm, validOrigin } from "@/server/forms";
 import {
   countError,
   imageSizeLimit,
@@ -15,7 +16,6 @@ import {
   photoResponse,
   manageTool,
   moveTool,
-  cloudLogin,
   cloudLogout,
   cloudSave,
   discard,
@@ -69,10 +69,7 @@ function parseTools(values: FormDataEntryValue[]): ToolSelection[] | null {
 function state(req: NextRequest) {
   return snapshot(req.cookies.get(cookie)?.value);
 }
-const json = (data: unknown, status = 200) =>
-  NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
-const error = (message: string, status = 400) =>
-  json({ error: message }, status);
+
 export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("image");
   if (id) return photoResponse(id);
@@ -86,70 +83,26 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(current, { headers });
 }
 
-async function login(data: FormData, req: NextRequest) {
-  const session = await cloudLogin(
-    String(data.get("email")).trim(),
-    String(data.get("password")),
-  );
-  if (!session) return error("Incorrect email or password.", 401);
-  return signedIn(req, session.token, session.maxAge);
-}
-
-function signedIn(req: NextRequest, token: string, maxAge: number) {
-  const res = json({ ok: true });
-  res.cookies.set(cookie, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: req.nextUrl.protocol === "https:",
-    path: "/",
-    maxAge,
-  });
-  return res;
-}
-
 export async function POST(req: NextRequest) {
-  const origin = req.headers.get("origin");
-  if (
-    !origin ||
-    !URL.canParse(origin) ||
-    new URL(origin).host !== req.headers.get("host") ||
-    req.headers.get("x-journal") !== "1"
-  )
-    return error("Invalid request", 403);
-  // Small forms include login, logout and staging references. Authenticate
-  // before buffering large uploads, including requests sent without a length.
+  if (!validOrigin(req)) return error("Invalid request", 403);
+  // Authenticate before buffering large uploads, including those without a length.
   const length = Number(req.headers.get("content-length"));
   const formOverhead = 128 * 1024;
   const bodyLimit = submissionLimit + formOverhead;
   if (length > bodyLimit) return error(submissionError, 413);
-  if (!req.body) return error("Missing form data.");
   const access =
     !length || length > formOverhead ? await state(req) : undefined;
-  if (length > formOverhead && !access?.signedIn)
-    return error("Sign in as the owner to save.", 401);
-  const limit = access?.signedIn ? bodyLimit : formOverhead;
-  let received = 0;
-  const bounded = req.body.pipeThrough(
-    new TransformStream({
-      transform(chunk: Uint8Array, controller) {
-        received += chunk.byteLength;
-        if (received > limit) controller.error(new Error("Request too large"));
-        else controller.enqueue(chunk);
-      },
-    }),
-  );
-  let data: FormData;
-  try {
-    data = await new Response(bounded, { headers: req.headers }).formData();
-  } catch {
-    if (received > limit)
-      return access?.signedIn
+  const data = await readForm(
+    req,
+    access?.signedIn ? bodyLimit : formOverhead,
+    () =>
+      access?.signedIn
         ? error(submissionError, 413)
-        : error("Sign in as the owner to save.", 401);
-    return error("Invalid form data.");
-  }
+        : error("Sign in as the owner to save.", 401),
+  );
+  if (data instanceof Response) return data;
   const action = data.get("action");
-  if (action === "login") return login(data, req);
+  if (action === "login") return error("Reload the page to sign in.", 400);
   const token = req.cookies.get(cookie)?.value;
   if (action === "logout") {
     if (token) await cloudLogout(token);

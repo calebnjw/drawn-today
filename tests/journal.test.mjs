@@ -35,22 +35,22 @@ async function startJournal(t, env) {
   const origin = logs.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
   assert.ok(origin, logs);
   const url = origin + "/api/journal";
-  const post = (body, cookie = "") =>
-    fetch(url, {
+  const send = (endpoint, body, cookie = "") =>
+    fetch(endpoint, {
       method: "POST",
       headers: { origin, cookie, "x-journal": "1" },
       body,
     });
-  return { origin, url, post };
+  const post = (body, cookie) => send(url, body, cookie);
+  const signIn = (body) => send(origin + "/api/login", body);
+  return { origin, url, post, signIn };
 }
 
 for (const legacyTools of [false, true]) {
   test(`new archives go last with ${legacyTools ? "legacy" : "atomic"} tool moves`, async (t) => {
     const { env, email, password } = await journalBackend(t, { legacyTools });
-    const { url, post } = await startJournal(t, env);
-    const login = await post(
-      new URLSearchParams({ action: "login", email, password }),
-    );
+    const { url, post, signIn } = await startJournal(t, env);
+    const login = await signIn(new URLSearchParams({ email, password }));
     const cookie = login.headers.get("set-cookie").split(";")[0];
     const catalog = async () => (await (await fetch(url)).json()).catalog;
     const [first, second, ...others] = await catalog();
@@ -83,7 +83,7 @@ test(
   { timeout: 20000 },
   async (t) => {
     const { env, email, password, db } = await journalBackend(t);
-    const { origin, url, post } = await startJournal(t, env);
+    const { origin, url, post, signIn } = await startJournal(t, env);
     const get = async () => (await fetch(url)).json();
     const page = async (path, cookie = "") => {
       const response = await fetch(origin + path, { headers: { cookie } });
@@ -91,6 +91,76 @@ test(
       return response.text();
     };
     const { today, version } = await get();
+    await t.test(
+      "security headers and per-response script nonces",
+      async () => {
+        const nonces = new Set();
+        for (const path of [
+          "/",
+          "/profile",
+          "/journal/2026-12-28",
+          "/profile",
+        ]) {
+          const response = await fetch(origin + path);
+          const headers = response.headers;
+          assert.equal(headers.get("x-frame-options"), "DENY");
+          assert.equal(headers.get("x-content-type-options"), "nosniff");
+          assert.equal(headers.get("referrer-policy"), "no-referrer");
+          assert.match(headers.get("permissions-policy"), /camera=\(\)/);
+          const csp = headers.get("content-security-policy");
+          assert.match(csp, /frame-ancestors 'none'/);
+          assert.doesNotMatch(csp, /script-src [^;]*'unsafe-/);
+          assert.ok(
+            csp.includes(
+              env.SUPABASE_URL +
+                "/storage/v1/object/upload/sign/drawn-today/staging/",
+            ),
+          );
+          const nonce = csp.match(/'nonce-([^']+)'/)[1];
+          assert.ok(!nonces.has(nonce));
+          nonces.add(nonce);
+          const scripts = [
+            ...(await response.text()).matchAll(/<script\b[^>]*>/g),
+          ];
+          assert.ok(scripts.length > 1);
+          for (const [script] of scripts)
+            assert.ok(script.includes(`nonce="${nonce}"`), script);
+        }
+        assert.match(
+          (await fetch(url)).headers.get("content-security-policy"),
+          /default-src 'none'/,
+        );
+      },
+    );
+    await t.test(
+      "only the firewall-protected login route accepts credentials",
+      async () => {
+        const body = new URLSearchParams({ action: "login", email, password });
+        const legacy = await post(body);
+        assert.equal(legacy.status, 400);
+        assert.equal(legacy.headers.get("set-cookie"), null);
+        for (const headers of [
+          { origin },
+          { origin: "https://example.org", "x-journal": "1" },
+        ]) {
+          const res = await fetch(origin + "/api/login", {
+            method: "POST",
+            headers,
+            body,
+          });
+          assert.equal(res.status, 403);
+        }
+        assert.equal((await signIn(new FormData())).status, 400);
+        assert.equal(
+          (
+            await signIn(
+              new URLSearchParams({ email, password: "a".repeat(17000) }),
+            )
+          ).status,
+          413,
+        );
+      },
+    );
     await t.test(
       "missing prompts stay empty and scheduled days show the prompt",
       async () => {
@@ -135,14 +205,15 @@ test(
     entry.set("revision", "");
     assert.equal((await post(entry)).status, 401);
     const credentials = new URLSearchParams({
-      action: "login",
       email,
       password: "wrong",
     });
-    assert.equal((await post(credentials)).status, 401);
+    assert.equal((await signIn(credentials)).status, 401);
     credentials.set("password", password);
-    const login = await post(credentials);
+    const login = await signIn(credentials);
     assert.equal(login.status, 200);
+    assert.equal(login.headers.get("cache-control"), "no-store");
+    assert.match(login.headers.get("set-cookie"), /HttpOnly/i);
     const cookie = login.headers.get("set-cookie").split(";")[0];
     await t.test(
       "a new session invalidates the anonymous snapshot",
