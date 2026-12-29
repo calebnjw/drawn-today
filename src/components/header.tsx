@@ -36,14 +36,14 @@ export default function Header() {
           href="/"
           className="inline-flex shrink-0 items-center gap-2 text-headline-md transition-colors hover:text-light-primary max-[360px]:gap-1 max-[360px]:text-[17px] dark:hover:text-dark-primary"
         >
-          <span className="size-8 overflow-hidden dark:rounded-md">
+          <span className="size-8 overflow-hidden rounded-[25%]">
             <Image
               src={logo}
               alt=""
               width={64}
               height={64}
               loading="eager"
-              className="size-8 scale-[1.85] mix-blend-multiply brightness-[1.04] contrast-[1.06] dark:mix-blend-normal"
+              className="size-8 scale-[1.85] brightness-[1.04] contrast-[1.06]"
             />
           </span>
           Drawn Today
