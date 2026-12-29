@@ -123,10 +123,45 @@ export async function cloudSave(
   }
 }
 
+export async function moveTool(
+  token: string,
+  tool: string,
+  target: string | null,
+  distance: number,
+) {
+  const db = client(token);
+  const { error } = await db.rpc("move_tool", {
+    tool,
+    target,
+    archive: target === null,
+  });
+  if (!error) return;
+  const failure = "Could not move the tool. Check the order and try again.";
+  // Projects awaiting migration 007 only support adjacent moves.
+  if (error.code !== "PGRST202") return failure;
+  if (target === null) {
+    const archived = await db.rpc("manage_tool", {
+      tool,
+      operation: "retire",
+      new_name: null,
+    });
+    if (archived.error) return "Could not archive the tool. Try again.";
+  }
+  const operation = distance > 0 ? "down" : "up";
+  for (let i = 0; i < Math.abs(distance); i++) {
+    const step = await db.rpc("manage_tool", {
+      tool,
+      operation,
+      new_name: null,
+    });
+    if (step.error) return failure;
+  }
+}
+
 export async function manageTool(
   token: string,
   tool: string,
-  operation: ToolAction,
+  operation: Exclude<ToolAction, "move" | "retire">,
   name: string,
 ) {
   const { error } = await client(token).rpc("manage_tool", {

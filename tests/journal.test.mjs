@@ -43,6 +43,40 @@ async function startJournal(t, env) {
   return { origin, url, post };
 }
 
+for (const legacyTools of [false, true]) {
+  test(`new archives go last with ${legacyTools ? "legacy" : "atomic"} tool moves`, async (t) => {
+    const { env, email, password } = await journalBackend(t, { legacyTools });
+    const { url, post } = await startJournal(t, env);
+    const login = await post(
+      new URLSearchParams({ action: "login", email, password }),
+    );
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    const catalog = async () => (await (await fetch(url)).json()).catalog;
+    const [first, second, ...others] = await catalog();
+    const change = (id, operation, target = "") =>
+      post(
+        new URLSearchParams({ action: "tool", id, operation, target }),
+        cookie,
+      );
+    assert.equal((await change(second.id, "retire")).status, 200);
+    assert.equal((await change(first.id, "retire")).status, 200);
+    const expected = [
+      ...others,
+      { ...second, active: false },
+      { ...first, active: false },
+    ];
+    assert.deepEqual(await catalog(), expected);
+    assert.equal((await change(others[0].id, "move", first.id)).status, 400);
+    assert.deepEqual(await catalog(), expected);
+    assert.equal((await change(second.id, "restore")).status, 200);
+    assert.deepEqual(await catalog(), [
+      ...others,
+      second,
+      { ...first, active: false },
+    ]);
+  });
+}
+
 test(
   "owner-only publishing, concurrent edits and session revocation",
   { timeout: 20000 },
@@ -117,6 +151,29 @@ test(
         assert.equal((await refresh(current.version, cookie)).status, 304);
         assert.match(await page("/profile", cookie), /Submissions/);
         assert.match(await page("/profile"), /Sign in to Sketchbook/);
+      },
+    );
+    await t.test(
+      "only the owner can move a tool to another catalog slot",
+      async () => {
+        const { catalog } = await get();
+        const [first, ...rest] = catalog;
+        const move = new URLSearchParams({
+          action: "tool",
+          operation: "move",
+          id: first.id,
+          target: rest.at(-1).id,
+        });
+        assert.equal((await post(move)).status, 401);
+        const moved = await post(move, cookie);
+        assert.equal(moved.status, 200);
+        assert.deepEqual((await moved.json()).catalog, [...rest, first]);
+        move.set("target", randomUUID());
+        assert.equal((await post(move, cookie)).status, 400);
+        assert.deepEqual((await get()).catalog, [...rest, first]);
+        move.set("target", rest[0].id);
+        assert.equal((await post(move, cookie)).status, 200);
+        assert.deepEqual((await get()).catalog, catalog);
       },
     );
     assert.equal((await post(entry, cookie)).status, 400);

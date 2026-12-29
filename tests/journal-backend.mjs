@@ -5,10 +5,11 @@ import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { database } from "./database.mjs";
 
-export async function journalBackend(t) {
+export async function journalBackend(t, { legacyTools = false } = {}) {
   const { db, owner, session, migrate } = await database(t);
   await migrate("202612290004_catalog");
   await migrate("202612290005_avif");
+  if (!legacyTools) await migrate("202612290007_move_tool");
   await db.exec(`insert into drawn.owner(user_id) values ('${owner}')`);
   const email = "test@example.com";
   const password = randomUUID();
@@ -50,6 +51,8 @@ export async function journalBackend(t) {
         return json({});
       }
       if (route.startsWith("/rest/v1/rpc/")) {
+        if (legacyTools && route.endsWith("/move_tool"))
+          return json({ code: "PGRST202", message: "Unknown function" }, 404);
         const result = await db.transaction(async (tx) => {
           await tx.exec(
             authorized
@@ -58,6 +61,12 @@ export async function journalBackend(t) {
           );
           if (route.endsWith("/journal_snapshot"))
             return tx.query("select public.journal_snapshot() as result");
+          if (route.endsWith("/move_tool"))
+            return tx.query("select public.move_tool($1,$2,$3) as result", [
+              body.tool,
+              body.target,
+              body.archive,
+            ]);
           if (route.endsWith("/manage_tool"))
             return tx.query("select public.manage_tool($1,$2,$3) as result", [
               body.tool,
