@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { imageUrl, label, type Entry } from "@/journal";
 import { useJournal } from "./journal-provider";
+import ManageTools from "./manage-tools";
 import Login from "./login";
 import Editor from "./check-in-form";
 import { createDraft } from "./draft";
@@ -90,6 +91,7 @@ export default function Profile() {
         </Button>
       </div>
       {error && <p role="alert">{error}</p>}
+      <ManageTools />
       <div>
         <div className="flex items-center gap-2">
           <h1 className="text-headline-lg">Submissions</h1>

@@ -1,6 +1,7 @@
 export type Tool = { id: string; name: string; active: boolean };
 export type ToolSelection =
   { id: string; restore?: boolean } | { name: string };
+export type ToolAction = "rename" | "retire" | "restore" | "up" | "down";
 export type Photo = { name: string; id: string };
 export type Entry = {
   date: string;
