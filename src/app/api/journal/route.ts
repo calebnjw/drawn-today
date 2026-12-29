@@ -214,9 +214,10 @@ export async function POST(req: NextRequest) {
         const bytes = await image
           .timeout({ seconds: 15 })
           .rotate()
-          .webp({ quality: 94 })
+          // Preserve full resolution and fine colored lines in sketches.
+          .avif({ quality: 65, effort: 3, chromaSubsampling: "4:4:4" })
           .toBuffer();
-        // A WebP can be larger than its source. Check before any storage writes.
+        // An AVIF can be larger than its source. Check before any storage writes.
         encodedTotal += bytes.length;
         if (bytes.length >= imageSizeLimit || encodedTotal > submissionLimit)
           return error(
@@ -230,7 +231,7 @@ export async function POST(req: NextRequest) {
             ". Choose a smaller or supported image.",
         );
       }
-      images.push({ id, name: file.name });
+      images.push({ id, name: file.name, format: "avif" });
     }
   }
   const entry = { date, tools, prompt, images, revision: randomUUID() };

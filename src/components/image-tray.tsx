@@ -1,4 +1,8 @@
-import { RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from "@remixicon/react";
+import {
+  RiArrowLeftSLine,
+  RiArrowRightSLine,
+  RiCloseLine,
+} from "@remixicon/react";
 import Image from "next/image";
 import { useCallback } from "react";
 import { imageUrl } from "@/journal";
@@ -7,7 +11,7 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
 function Thumbnail({ image }: { image: StagedImage }) {
-  const { file, id, name } = image;
+  const { file, name } = image;
   // A stable ref keeps the preview alive through reorders and releases it when hidden.
   const attach = useCallback(
     (node: HTMLImageElement | null) => {
@@ -24,7 +28,7 @@ function Thumbnail({ image }: { image: StagedImage }) {
   }
   return (
     <Image
-      src={imageUrl(id)}
+      src={imageUrl(image)}
       alt={name}
       fill
       sizes="(max-width: 639px) 46vw, 300px"

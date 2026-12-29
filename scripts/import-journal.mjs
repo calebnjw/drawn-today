@@ -61,7 +61,11 @@ try {
     return tool ? { id: tool.id } : { name: name.trim() };
   });
   function verifyEntry(saved) {
-    const { toolIds, ...original } = saved;
+    const { toolIds, images, ...original } = saved;
+    original.images = images.map(({ format, ...photo }) => {
+      assert.equal(format, "webp", "A different entry exists. No overwrite.");
+      return photo;
+    });
     assert.equal(toolIds.length, entry.tools.length);
     const normalize = (names) => names.map((n) => n.trim().toLowerCase());
     assert.deepEqual(

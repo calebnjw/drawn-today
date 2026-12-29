@@ -246,7 +246,23 @@ test(
         const current = await changed.json();
         assert.equal(current.entries[today].revision, revision);
         assert.equal((await refresh(current.version)).status, 304);
-        const imagePath = "/api/images/" + images[0].id;
+        assert.equal(images[0].format, "avif");
+        const imagePath = "/api/images/" + images[0].id + ".avif";
+        assert.equal(
+          (await fetch(origin + imagePath)).headers.get("content-type"),
+          "image/avif",
+        );
+        const avif = await fetch(
+          origin +
+            "/_next/image?url=" +
+            encodeURIComponent(imagePath) +
+            "&w=256&q=75",
+          { headers: { accept: "image/avif,image/webp" } },
+        );
+        assert.equal(avif.headers.get("content-type"), "image/avif");
+        const info = await sharp(await avif.arrayBuffer()).metadata();
+        assert.equal(info.mediaType, "image/avif");
+        assert.ok(info.width <= 256);
         const home = await page("/");
         assert.ok(home.includes(encodeURIComponent(imagePath)));
         const thumbnail = await fetch(
@@ -395,7 +411,7 @@ test("Supabase staging validates the downloaded object before publishing", async
   assert.equal(oversized.status, 400);
   assert.match((await oversized.json()).error, /32 MiB/);
   assert.equal(writes.length, 0);
-  await t.test("every supported format publishes as WebP", async () => {
+  await t.test("every supported format publishes as AVIF", async () => {
     for (const format of ["jpeg", "png", "webp", "gif", "avif", "tiff"]) {
       bytes = await sharp(jpeg).resize(16).toFormat(format).toBuffer();
       type = "image/" + format;
@@ -404,7 +420,7 @@ test("Supabase staging validates the downloaded object before publishing", async
       assert.equal(saved.status, 200, format);
       assert.equal(
         (await sharp(writes.at(-1)).metadata()).mediaType,
-        "image/webp",
+        "image/avif",
       );
     }
     assert.equal(writes.length, 6);

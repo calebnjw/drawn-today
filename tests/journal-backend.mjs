@@ -8,6 +8,7 @@ import { database } from "./database.mjs";
 export async function journalBackend(t) {
   const { db, owner, session, migrate } = await database(t);
   await migrate("202612290004_catalog");
+  await migrate("202612290005_avif");
   await db.exec(`insert into drawn.owner(user_id) values ('${owner}')`);
   const email = "test@example.com";
   const password = randomUUID();

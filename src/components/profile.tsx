@@ -40,7 +40,7 @@ function EntrySummary({ entry }: { entry: Entry }) {
             className="relative aspect-4/3 overflow-hidden rounded-lg border border-light-outline-variant dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest"
           >
             <Image
-              src={imageUrl(photo.id)}
+              src={imageUrl(photo)}
               alt={photo.name}
               fill
               className="object-cover"

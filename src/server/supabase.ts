@@ -61,13 +61,19 @@ export function drawings(token?: string) {
 }
 
 export async function photoResponse(id: string) {
-  if (!/^[a-f0-9-]{36}$/.test(id)) return new Response(null, { status: 404 });
+  if (
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}(?:\.avif)?$/.test(
+      id,
+    )
+  )
+    return new Response(null, { status: 404 });
   // Use the anonymous role even when the request came from the owner.
-  const { data, error } = await drawings().download(id + ".webp");
+  const avif = id.endsWith(".avif");
+  const { data, error } = await drawings().download(avif ? id : id + ".webp");
   if (error) return new Response(null, { status: 404 });
   return new Response(data, {
     headers: {
-      "Content-Type": "image/webp",
+      "Content-Type": avif ? "image/avif" : "image/webp",
       "Cache-Control": "private, no-cache",
     },
   });
@@ -92,10 +98,10 @@ export async function cloudSave(
   let committed = false;
   try {
     for (const [id, bytes] of pending) {
-      const path = id + ".webp";
+      const path = id + ".avif";
       const { error } = await db.storage
         .from(bucket)
-        .upload(path, bytes, { contentType: "image/webp" });
+        .upload(path, bytes, { contentType: "image/avif" });
       if (error) throw new Error("Could not upload drawing.");
       uploaded.push(path);
     }
@@ -112,7 +118,7 @@ export async function cloudSave(
       [];
     await discard(
       token,
-      committed ? removed.map((p) => p.id + ".webp") : uploaded,
+      committed ? removed.map((p) => p.id + "." + p.format) : uploaded,
     );
   }
 }

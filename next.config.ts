@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
       { pathname: "/_next/static/media/**", search: "" },
       { pathname: "/api/images/*", search: "" },
     ],
+    formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60,
   },
   cacheComponents: true,
