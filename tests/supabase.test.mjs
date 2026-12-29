@@ -63,6 +63,7 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   const seeded = await snapshot();
   await migrate("202612290004_catalog");
   assert.deepEqual(await snapshot(), seeded);
+  await migrate("202612290005_avif");
   await db.exec("set role anon");
   const initial = await snapshot();
   assert.equal(initial.signedIn, false);
@@ -72,6 +73,7 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   });
   const old = initial.entries["2026-12-28"];
   assert.equal(old.revision, legacy);
+  assert.ok(old.images.every((image) => image.format === "webp"));
   assert.deepEqual(
     old.images.map((i) => i.id),
     [cover, other],
@@ -93,7 +95,7 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
     prompt: "Taipei",
     revision: randomUUID(),
     tools: [{ name: "Ink" }],
-    images: [{ id, name: "ink.jpg" }],
+    images: [{ id, name: "ink.jpg", format: "avif" }],
   };
   const save = (payload, expected = null) =>
     scalar("public.save_journal_entry($1::jsonb,$2::uuid)", [
@@ -120,9 +122,14 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   assert.deepEqual((await snapshot()).assignments, initial.assignments);
   assert.deepEqual((await snapshot()).catalog, initial.catalog);
   await db.exec(
-    `insert into storage.objects values ('drawn-today','${id}.webp'),('drawn-today','staging/test')`,
+    `insert into storage.objects values ('drawn-today','${id}.avif'),('drawn-today','staging/test')`,
+  );
+  await assert.rejects(
+    save({ ...entry, images: [{ id, name: "ink.jpg", format: "webp" }] }),
+    /Missing image/,
   );
   assert.equal(await save(entry), true);
+  assert.equal((await snapshot()).entries[entry.date].images[0].format, "avif");
   await db.exec("delete from storage.objects where name not like 'staging/%'");
   assert.equal(await scalar("(select count(*) from storage.objects)"), 4);
   assert.equal(await save(entry), false);
@@ -205,6 +212,56 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   assert.equal((await snapshot()).signedIn, false);
   await assert.rejects(save(entry, updated.revision));
   await assert.rejects(manage(ink, "retire"));
+});
+
+test("mixed galleries preserve format and protect only published paths", async (t) => {
+  const { db, migrate, owner, session } = await database(t);
+  await migrate("202612290004_catalog");
+  await migrate("202612290005_avif");
+  const webp = randomUUID();
+  const avif = randomUUID();
+  await db.exec(`
+    insert into drawn.owner(user_id) values ('${owner}');
+    set role authenticated;
+    set test.uid='${owner}';
+    set test.session='${session}';
+    insert into storage.objects values
+      ('drawn-today','${webp}.webp'),
+      ('drawn-today','${avif}.avif'),
+      ('drawn-today','${webp}.avif'),
+      ('drawn-today','staging/test');
+  `);
+  const entry = {
+    date: "2026-12-29",
+    revision: randomUUID(),
+    prompt: "Mixed",
+    tools: [],
+    images: [
+      { id: webp, name: "legacy.jpg", format: "webp" },
+      { id: avif, name: "new.png", format: "avif" },
+    ],
+  };
+  const save = async (expected = null) =>
+    db.query("select public.save_journal_entry($1,$2) as saved", [
+      JSON.stringify(entry),
+      expected,
+    ]);
+  assert.ok((await save()).rows[0].saved);
+  const previous = entry.revision;
+  entry.revision = randomUUID();
+  entry.images.reverse();
+  assert.ok((await save(previous)).rows[0].saved);
+  await db.exec("set role anon");
+  const snapshot = (await db.query("select public.journal_snapshot() as snap"))
+    .rows[0].snap;
+  assert.deepEqual(snapshot.entries[entry.date].images, entry.images);
+  const paths = async () =>
+    (await db.query("select name from storage.objects")).rows
+      .map((r) => r.name)
+      .sort();
+  assert.deepEqual(await paths(), [webp + ".webp", avif + ".avif"].sort());
+  await db.exec("set role authenticated; delete from storage.objects");
+  assert.deepEqual(await paths(), [webp + ".webp", avif + ".avif"].sort());
 });
 
 test("duplicate scheduled wording aborts the migration without losing the old schema", async (t) => {

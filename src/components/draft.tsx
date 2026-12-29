@@ -9,7 +9,8 @@ import {
 } from "react";
 import type { Entry, Photo, ToolSelection } from "@/journal";
 
-export type StagedImage = Photo & { file?: File };
+export type StagedImage =
+  (Photo & { file?: never }) | (Pick<Photo, "id" | "name"> & { file: File });
 export type Draft = {
   date: string;
   custom: boolean;

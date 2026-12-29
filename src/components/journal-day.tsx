@@ -15,7 +15,7 @@ function Gallery({ entry }: { entry: Entry }) {
   return (
     <figure className="relative aspect-4/3 w-full max-w-5xl overflow-hidden rounded-lg border border-light-outline-variant bg-light-surface-container-low dark:border-dark-outline-variant dark:bg-dark-surface-container-low sm:aspect-auto sm:min-h-96 sm:flex-1">
       <Image
-        src={imageUrl(photo.id)}
+        src={imageUrl(photo)}
         alt={entry.prompt + " — " + photo.name}
         fill
         sizes="(min-width: 1120px) 1024px, 100vw"

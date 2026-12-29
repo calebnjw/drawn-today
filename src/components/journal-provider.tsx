@@ -44,7 +44,7 @@ async function post<T>(body: FormData): Promise<T> {
 }
 
 // Keep original image bytes out of the Vercel function request body. The
-// server downloads the private staging objects and converts them to WebP.
+// server downloads the private staging objects and converts them to AVIF.
 async function saveCloud(form: FormData) {
   const images = form.getAll("images");
   const message = selectionError(
