@@ -64,6 +64,7 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   await migrate("202612290004_catalog");
   assert.deepEqual(await snapshot(), seeded);
   await migrate("202612290005_avif");
+  await migrate("202612290007_move_tool");
   await db.exec("set role anon");
   const initial = await snapshot();
   assert.equal(initial.signedIn, false);
@@ -105,6 +106,9 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   const manage = (tool, operation, name = null) =>
     scalar("public.manage_tool($1,$2,$3)", [tool, operation, name]);
   const camera = old.toolIds[0];
+  const move = (target) => scalar("public.move_tool($1,$2)", [camera, target]);
+  const first = initial.catalog[0].id;
+  await assert.rejects(move(first), /permission denied/);
   await assert.rejects(save(entry), /permission denied/);
   await assert.rejects(manage(camera, "retire"), /permission denied/);
   await db.exec(
@@ -112,12 +116,23 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   );
   await assert.rejects(save(entry));
   await assert.rejects(manage(camera, "retire"));
+  await assert.rejects(move(first));
   await assert.rejects(
     db.query("insert into storage.objects values ('drawn-today','test')"),
     /row-level security/,
   );
   await db.exec(`set test.uid='${owner}'`);
   assert.equal((await snapshot()).signedIn, true);
+  await move(first);
+  const moved = await snapshot();
+  assert.deepEqual(moved.catalog, [
+    initial.catalog.at(-1),
+    ...initial.catalog.slice(0, -1),
+  ]);
+  assert.deepEqual(moved.entries, initial.entries);
+  await assert.rejects(move(randomUUID()));
+  assert.deepEqual((await snapshot()).catalog, moved.catalog);
+  await move(initial.catalog.at(-2).id);
   await assert.rejects(save(entry), /Missing image/);
   assert.deepEqual((await snapshot()).assignments, initial.assignments);
   assert.deepEqual((await snapshot()).catalog, initial.catalog);
@@ -212,6 +227,7 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   assert.equal((await snapshot()).signedIn, false);
   await assert.rejects(save(entry, updated.revision));
   await assert.rejects(manage(ink, "retire"));
+  await assert.rejects(move(first));
 });
 
 test("mixed galleries preserve format and protect only published paths", async (t) => {
