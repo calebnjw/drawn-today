@@ -4,6 +4,14 @@ import { promisify } from "node:util";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import sharp from "sharp";
 import {
+  countError,
+  imageSizeLimit,
+  imageUploadError,
+  maxNewImages,
+  submissionError,
+  submissionLimit,
+} from "@/image-upload";
+import {
   cloud,
   cloudLogin,
   cloudLogout,
@@ -102,9 +110,38 @@ export async function POST(req: NextRequest) {
     req.headers.get("x-journal") !== "1"
   )
     return error("Invalid request", 403);
-  if (Number(req.headers.get("content-length")) > 64 * 1024 * 1024)
-    return error("Choose less than 64 MB of images.");
-  const data = await req.formData();
+  // Small forms include login, logout and staging references. Authenticate
+  // before buffering large uploads, including requests sent without a length.
+  const length = Number(req.headers.get("content-length"));
+  const formOverhead = 128 * 1024;
+  const bodyLimit = submissionLimit + formOverhead;
+  if (length > bodyLimit) return error(submissionError, 413);
+  if (!req.body) return error("Missing form data.");
+  const access =
+    !length || length > formOverhead ? await state(req) : undefined;
+  if (length > formOverhead && !access?.canCreate)
+    return error("Sign in as the owner to save.", 401);
+  const limit = access?.canCreate ? bodyLimit : formOverhead;
+  let received = 0;
+  const bounded = req.body.pipeThrough(
+    new TransformStream({
+      transform(chunk: Uint8Array, controller) {
+        received += chunk.byteLength;
+        if (received > limit) controller.error(new Error("Request too large"));
+        else controller.enqueue(chunk);
+      },
+    }),
+  );
+  let data: FormData;
+  try {
+    data = await new Response(bounded, { headers: req.headers }).formData();
+  } catch {
+    if (received > limit)
+      return access?.canCreate
+        ? error(submissionError, 413)
+        : error("Sign in as the owner to save.", 401);
+    return error("Invalid form data.");
+  }
   const action = data.get("action");
   if (action === "login") return login(data, req);
   const token = req.cookies.get(cookie)?.value;
@@ -116,7 +153,7 @@ export async function POST(req: NextRequest) {
     res.cookies.delete(cookie);
     return res;
   }
-  const current = await state(req);
+  const current = access ?? (await state(req));
   if (cloud && token && current.signedIn) {
     if (action === "stage") {
       const path = "staging/" + randomUUID();
@@ -149,14 +186,25 @@ export async function POST(req: NextRequest) {
     !files.length
   )
     return error("Check the subject, tools and images.");
+  const uploads = files.filter(
+    (file) => typeof file !== "string" || isStaged(file),
+  );
+  if (uploads.length > maxNewImages) return error(countError);
+  const staged = uploads.filter((file) => typeof file === "string");
+  if (new Set(staged).size !== staged.length)
+    return error("Duplicate staged image.");
+
   const images: Photo[] = [];
   const pending = new Map<string, Buffer>();
   let total = 0;
+  let encodedTotal = 0;
   for (let file of files) {
     if (cloud && token && typeof file === "string" && isStaged(file)) {
+      const name = data.get(file);
+      if (typeof name !== "string") return error("Missing image name.");
       const { data: content } = await drawings(token).download(file);
       if (!content) return error("Upload missing. Please try again.");
-      file = new File([content], String(data.get(file) || "Drawing"));
+      file = new File([content], name, { type: content.type });
     }
     if (typeof file === "string") {
       const photo = prior?.images.find((p) => p.id === file);
@@ -164,17 +212,29 @@ export async function POST(req: NextRequest) {
         return error("Invalid image selection.");
       images.push(photo);
     } else {
+      const message = imageUploadError(file);
+      if (message) return error(message);
       total += file.size;
-      if (total > 64 * 1024 * 1024)
-        return error("Choose less than 64 MB of images.");
+      if (total > submissionLimit) return error(submissionError);
       const id = randomUUID();
       try {
-        const bytes = await sharp(await file.arrayBuffer(), {
-          limitInputPixels: 60000000,
-        })
+        const image = sharp(await file.arrayBuffer(), {
+          limitInputPixels: 60_000_000,
+          failOn: "warning",
+        });
+        if ((await image.metadata()).mediaType !== file.type)
+          return error("The image contents do not match its type.");
+        const bytes = await image
+          .timeout({ seconds: 15 })
           .rotate()
           .webp({ quality: 94 })
           .toBuffer();
+        // A WebP can be larger than its source. Check before any storage writes.
+        encodedTotal += bytes.length;
+        if (bytes.length >= imageSizeLimit || encodedTotal > submissionLimit)
+          return error(
+            "Converted images are too large. Choose smaller images.",
+          );
         pending.set(id, bytes);
       } catch {
         return error(
@@ -208,5 +268,7 @@ export async function POST(req: NextRequest) {
 }
 
 function isStaged(path: string) {
-  return /^staging\/[0-9a-f-]{36}$/.test(path);
+  return /^staging\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+    path,
+  );
 }

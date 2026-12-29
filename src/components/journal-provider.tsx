@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { selectionError } from "@/image-upload";
 import type { Entry, Snapshot } from "@/journal";
 
 type JournalActions = {
@@ -41,12 +42,10 @@ async function post<T>(body: FormData): Promise<T> {
 // server downloads the private staging objects and converts them to WebP.
 async function saveCloud(form: FormData) {
   const images = form.getAll("images");
-  const total = images.reduce(
-    (sum, file) => sum + (typeof file === "string" ? 0 : file.size),
-    0,
+  const message = selectionError(
+    images.filter((item) => typeof item !== "string"),
   );
-  if (total > 64 * 1024 * 1024)
-    throw new Error("Choose less than 64 MB of images.");
+  if (message) throw new Error(message);
   const cleanup = new FormData();
   cleanup.set("action", "discard");
   const submission = new FormData();
@@ -58,8 +57,6 @@ async function saveCloud(form: FormData) {
         submission.append("images", file);
         continue;
       }
-      if (file.size > 50 * 1024 * 1024)
-        throw new Error("Choose images up to 50 MB each.");
       const request = new FormData();
       request.set("action", "stage");
       const { path, url } = await post<{ path: string; url: string }>(request);
@@ -67,7 +64,7 @@ async function saveCloud(form: FormData) {
       const uploaded = await fetch(url, {
         method: "PUT",
         body: file,
-        headers: { "Content-Type": file.type || "application/octet-stream" },
+        headers: { "Content-Type": file.type },
       });
       if (!uploaded.ok) throw new Error("Could not upload " + file.name + ".");
       submission.append("images", path);
