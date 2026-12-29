@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Drawn Today
 
-## Getting Started
+A public drawing journal with one owner. The owner publishes a daily sketch and can revise its subject, tools and gallery from Profile.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open [Drawn Today](http://localhost:3000).
+
+In local file mode before owner setup, development on localhost permits a first check-in for today. That entry persists after setup. Production always requires a signed-in owner to publish. Browsing is public, including photos, filenames and tools. Keep private work out of this journal.
+
+## Navigation and styling
+
+- `/` shows today's prompt or submitted drawing. `/journal/YYYY-MM-DD` opens a past day directly. `/profile` opens the owner workspace.
+- Unsubmitted images, subjects and tools stay in memory during in-app navigation. Reloading the page or closing the tab clears them.
+- Shared controls live in [src/components/ui](./src/components/ui). The [Archival Studio guide](./DESIGN.md) describes the [Tailwind palettes](./tailwind.config.js) and [shared styles](./src/app/globals.css).
+- The app follows your system theme until you use the moon or sun beside Profile. Your browser remembers the choice across visits.
+
+## Set up or recover the local owner
+
+Run the following command in the project directory on the server, substituting your own address.
+
+```sh
+npm run owner -- your@email.com
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Save the generated password in a password manager and sign in through Profile. Running the command again replaces the owner credentials and invalidates the existing session. Password recovery requires server access. The app sends no email. Signing in on a new device replaces the previous session.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Local file storage and deployment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Run a single Node.js instance with a persistent writable disk. Use `npm run build` followed by `npm start`. Serve over HTTPS and preserve the original host and protocol when using a reverse proxy. Limit request bodies to 64 MiB at the proxy.
 
-## Learn More
+- `JOURNAL_DIR` defaults to .drawn-today in the project root. Set the same absolute path for the owner command and app when using a persistent volume. Keep this directory outside the public web root and back it up securely. It contains the password hash, session record, entry metadata and WebP images. Keep your original artwork separately.
+- `JOURNAL_TIME_ZONE` defaults to Asia/Singapore. Set an IANA time zone to change when a new journal day begins.
+- The [365 drawing prompts](./src/prompts.json) run in a fixed order. [Date selection](./src/journal.ts) counts days from December 28, 2026, with February 29 taking its own turn. Editing the list changes prompts for unsubmitted days, including past dates. Each submission saves its prompt or custom subject in `JOURNAL_DIR/entries.json`.
+- The earlier prototype's local storage is left untouched. Browser-only drafts and records are not imported into the public journal.
 
-To learn more about Next.js, take a look at the following resources:
+## Supabase and Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Local files remain the default. Use a dedicated Supabase project for cloud mode.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Apply the [schema](./supabase/migrations/202612290001_journal.sql) and [365 prompts](./supabase/migrations/202612290002_prompts.sql) once, in that order, in the SQL editor or via Supabase migrations.
+2. In Authentication → Users → Add user → Create new user, create and confirm the journal owner. Disable new signups in Auth settings for this single-owner project. In the SQL editor, replace the placeholder with that user's UUID and run the following once.
 
-## Deploy on Vercel
+   ```sql
+   insert into drawn.owner (user_id) values ('OWNER-UUID');
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. Set these values in the project root's ignored `.env.local` and in Vercel's server environment. Restart the app after changing them.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```dotenv
+   JOURNAL_BACKEND=supabase
+   SUPABASE_URL=https://PROJECT-REF.supabase.co
+   SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   ```
+
+4. Sign in through Profile using the Auth user's email and password. The app stores the access token in an HTTP-only cookie. Sign in again when it expires. Manage the account through Supabase Authentication. The database checks the owner UUID and active session on every write. Keep database passwords and secret keys out of the app.
+
+A new day starts at midnight Singapore time in `drawn.today()`. The first journal read assigns a random unused prompt and fills any skipped days, so there is no scheduled job. The initial seed preserves the fixed rotation from December 28, 2026 through setup. Earlier dates use the bundled list. Historical assignments keep their original text. Edit or retire subjects (`active = false`) in the prompts table. Keep at least one active prompt.
+
+The private `drawn-today` bucket accepts up to 50 MiB per file, subject to the project's storage limits. The app accepts 64 MiB per submission. Signed uploads go straight to `staging/` and the server converts them to WebP. Only published images are publicly readable. Interrupted uploads can leave private files in `staging/`. Review and remove old staging files in Storage if necessary.
+
+### Import an existing local check-in
+
+Run `node scripts/import-journal.mjs --date 2026-12-28 --dry-run` to verify the local files. To publish that date, supply `OWNER_EMAIL` and `OWNER_PASSWORD` via a temporary process environment and run `node --env-file=.env.local scripts/import-journal.mjs --date 2026-12-28`. The script checks the owner, refuses to overwrite a different entry, verifies image bytes and order, and retains all local files. Set `JOURNAL_BACKEND=local` to use those files again. The two backends do not sync automatically.
+
+## Verify
+
+Run `npm run lint`, `npm run build`, then `npm test`. The integration test starts the built app on a temporary port with isolated storage and checks server-rendered routes, conditional refreshes, responsive images, authentication, uploads, edits, stale updates and sign-out. A separate in-memory PostgreSQL test runs the migrations with simulated Auth and Storage tables and checks access policies, prompt rotation and transactional edits.
+
+## Credits
+
+[Remix Icon](https://remixicon.com/) by [Remix Design](https://github.com/Remix-Design/RemixIcon) provides the interface icons through [`@remixicon/react`](https://www.npmjs.com/package/@remixicon/react), under the [Remix Icon License v1.0](https://github.com/Remix-Design/RemixIcon/blob/master/License).
+
+- The header uses Arrow Left/Right S, Skip Left/Right, Moon Clear, Sun and User Smile.
+- Drawing and gallery controls use Add, Upload, Close, Arrow Left/Right S and Edit.
+- Password visibility uses Eye and Eye Off.
