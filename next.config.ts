@@ -1,8 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  // allowedDevOrigins: ["192.168.10.11"],
+  devIndicators: false,
+  images: {
+    localPatterns: [
+      { pathname: "/_next/static/media/**", search: "" },
+      { pathname: "/api/images/*", search: "" },
+    ],
+    minimumCacheTTL: 60,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
