@@ -1,122 +1,179 @@
-import { useState } from "react";
+import { RiUploadLine } from "@remixicon/react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { promptFor } from "@/journal";
+import { useJournal } from "./journal-provider";
+import type { Draft } from "./draft";
+import ImageTray from "./image-tray";
+import ToolPicker from "./tool-picker";
+import { Button } from "./ui/button";
+import { Checkbox, InputField } from "./ui/fields";
 
-export type DrawingEntry = {
-  date: string;
-  topic: string;
-  followedPrompt: boolean;
-  tools: string[];
+type Props = {
+  draft: Draft;
+  onChange: (draft: Draft) => void;
+  save: (form: FormData) => Promise<void>;
+  revision?: string;
+  cancel?: () => void;
 };
-
-export type DrawingEntryDraft = Omit<DrawingEntry, "date">;
-
-type CheckInFormProps = {
-  canSaveEntries: boolean;
-  isPromptLoaded: boolean;
-  prompt: string;
-  onSave: (entry: DrawingEntryDraft) => void;
-};
-
-export default function CheckInForm({
-  canSaveEntries,
-  onSave,
-  isPromptLoaded,
-  prompt,
-}: CheckInFormProps) {
-  const [followedPrompt, setFollowedPrompt] = useState(true);
-  const [topic, setTopic] = useState<string>("");
-  const [tools, setTools] = useState<string[]>([]);
-
-  const canSave =
-    canSaveEntries &&
-    tools.length > 0 &&
-    (followedPrompt ? isPromptLoaded && prompt.trim().length > 0 : topic.trim().length > 0);
-
-  function toggleTool(tool: string) {
-    setTools((currentTools) => {
-      if (currentTools.includes(tool)) {
-        return currentTools.filter((item) => item !== tool);
-      }
-
-      return [...currentTools, tool];
-    });
+export default function Editor({
+  draft,
+  onChange,
+  save,
+  revision,
+  cancel,
+}: Props) {
+  const { date, custom, subject, tools, images } = draft;
+  const {
+    data: { assignments },
+  } = useJournal();
+  const editing = revision !== undefined;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const picker = useRef<HTMLInputElement>(null);
+  function update(change: Partial<Draft>) {
+    setError("");
+    onChange({ ...draft, ...change });
   }
-
+  const subjectProps = {
+    "aria-label": "Drawing subject",
+    maxLength: 500,
+    value: subject,
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      update({ subject: event.target.value }),
+  };
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!images.length || busy) return;
+    const prompt = custom ? subject.trim() : promptFor(date, assignments);
+    if (!prompt) return setError("Enter a drawing subject.");
+    const data = new FormData();
+    data.set("date", date);
+    data.set("revision", revision ?? "");
+    data.set("prompt", prompt);
+    tools.forEach((t) => data.append("tools", t));
+    images.forEach((p) => data.append("images", p.file ?? p.id));
+    setBusy(true);
+    setError("");
+    try {
+      await save(data);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <form
-      className="mt-4 space-y-5"
-      onSubmit={(event) => {
-        event.preventDefault();
-
-        if (!canSave) return;
-
-        onSave({
-          followedPrompt,
-          topic: followedPrompt ? prompt : topic.trim(),
-          tools: [...tools],
-        });
-      }}
+      className={`flex w-full flex-col items-center gap-4 ${editing ? "" : "max-w-5xl flex-1 sm:gap-8"}`}
+      onSubmit={submit}
     >
-      <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          name="followedPrompt"
-          checked={followedPrompt}
-          onChange={(event) => {
-            setFollowedPrompt(event.target.checked);
-            setTopic("");
-          }}
-          className="h-4 w-4"
-        />
-        <span>I followed the prompt.</span>
-      </label>
-
-      {!followedPrompt && (
-        <div>
-          <label htmlFor="topic" className="text-sm font-medium text-zinc-500">
-            What did I draw?
-          </label>
-
-          <input
-            id="topic"
-            name="topic"
-            type="text"
-            required
-            value={topic}
-            onChange={(event) => setTopic(event.target.value)}
-            className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2"
-          />
-        </div>
-      )}
-
-      <fieldset>
-        <legend className="text-sm font-medium text-zinc-500">Tools used</legend>
-
-        <div className="mt-2 flex flex-wrap gap-2">
-          {["Pen", "Pencil", "Digital"].map((tool) => (
-            <label
-              key={tool}
-              className="flex items-center gap-2 rounded-md border border-dashed border-zinc-200 bg-zinc-50 px-2 py-1"
-            >
-              <input
-                type="checkbox"
-                name="tools"
-                value={tool}
-                checked={tools.includes(tool)}
-                onChange={() => toggleTool(tool)}
-              />
-              {tool}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <button
-        type="submit"
-        disabled={!canSave}
-        className="rounded-lg bg-zinc-900 px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-50"
+      <section
+        className={`flex w-full flex-col items-center justify-center gap-4 ${editing ? "" : "flex-1 py-4 sm:gap-6 sm:py-8"}`}
       >
-        Check-in!
-      </button>
+        {editing ? (
+          <InputField
+            {...subjectProps}
+            variant="subject"
+            placeholder="What did you draw today?"
+          />
+        ) : (
+          <>
+            <div className="grid w-full grid-cols-1 place-items-center text-center font-prompt text-4xl leading-tight text-light-on-surface dark:text-dark-on-surface text-balance wrap-anywhere sm:text-6xl lg:text-[76px]">
+              <h1
+                aria-hidden={custom}
+                className="col-start-1 row-start-1 transition-opacity duration-240 ease-surface-enter aria-hidden:pointer-events-none aria-hidden:opacity-0 motion-reduce:transition-none"
+              >
+                {promptFor(date, assignments)}
+              </h1>
+              {custom && (
+                <textarea
+                  {...subjectProps}
+                  autoFocus
+                  rows={1}
+                  className="col-start-1 row-start-1 -my-[0.125em] field-sizing-content w-full resize-none appearance-none border-0 bg-transparent px-2 py-[0.125em] text-center caret-current outline-none transition-opacity duration-240 ease-surface-enter motion-reduce:transition-none starting:opacity-0"
+                />
+              )}
+            </div>
+            <Checkbox
+              checked={custom}
+              onChange={(e) => update({ custom: e.target.checked })}
+            >
+              I drew something different from the prompt
+            </Checkbox>
+          </>
+        )}
+      </section>
+      <div
+        className={`flex w-full flex-col items-center gap-4 pb-1 ${editing ? "" : "max-w-2xl"}`}
+      >
+        <ToolPicker
+          selected={tools}
+          onChange={(tools) => update({ tools })}
+          wrap={editing}
+        />
+        <div
+          className={`flex w-full flex-col items-center gap-2 ${editing ? "" : "max-w-xl"}`}
+        >
+          {images.length > 0 && (
+            <ImageTray
+              images={images}
+              onChange={(images) => update({ images })}
+            />
+          )}
+          <input
+            ref={picker}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? [], (file) => ({
+                file,
+                name: file.name,
+                id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
+              }));
+              update({ images: [...images, ...files] });
+              e.target.value = "";
+            }}
+          />
+          <div className="actions">
+            <Button
+              variant="upload"
+              className="sm:flex-1"
+              onClick={() => picker.current?.click()}
+            >
+              <RiUploadLine size={16} aria-hidden="true" />
+              Upload Images
+            </Button>
+            {editing && (
+              <Button
+                variant="secondary"
+                className="sm:flex-1"
+                disabled={busy}
+                onClick={cancel}
+              >
+                Cancel
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              type="submit"
+              className="sm:flex-1"
+              disabled={!images.length || busy}
+            >
+              {busy ? "Saving…" : editing ? "Save" : "Submit Check-in"}
+            </Button>
+          </div>
+          {!images.length && (
+            <small className="text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              {editing
+                ? "Upload at least one image to save."
+                : "Upload at least one image to submit today's check-in."}
+            </small>
+          )}
+          {error && <p role="alert">{error}</p>}
+        </div>
+      </div>
     </form>
   );
 }
