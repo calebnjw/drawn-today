@@ -1,45 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { database } from "./database.mjs";
 import { randomUUID } from "node:crypto";
-import { PGlite } from "@electric-sql/pglite";
-import prompts from "../src/prompts.json" with { type: "json" };
 
 test("Supabase migrations, prompt history and access rules", async (t) => {
-  const db = new PGlite();
-  t.after(() => db.close());
-  const owner = randomUUID();
-  const session = randomUUID();
-  // Stand-ins for the tables, roles and JWT helpers provided by Supabase.
-  await db.exec(`
-    create role anon;
-    create role authenticated;
-    create schema auth;
-    create table auth.users (id uuid primary key);
-    create table auth.sessions (id uuid primary key, user_id uuid);
-    create function auth.uid() returns uuid language sql as $$
-      select current_setting('test.uid', true)::uuid $$;
-    create function auth.jwt() returns jsonb language sql as $$
-      select jsonb_build_object('session_id', current_setting('test.session', true)) $$;
-    create schema storage;
-    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-    create table storage.objects (bucket_id text, name text);
-    alter table storage.objects enable row level security;
-    grant usage on schema storage to anon, authenticated;
-    grant select, insert, delete on storage.objects to anon, authenticated;
-    insert into auth.users values ('${owner}');
-    insert into auth.sessions values ('${session}', '${owner}');
-  `);
-  const migrate = (name) =>
-    db.exec(readFileSync("supabase/migrations/" + name + ".sql", "utf8"));
-  await migrate("202612290001_journal");
-  const today = (date) =>
-    db.exec(
-      `create or replace function drawn.today() returns date language sql stable set search_path = '' as $$ select date '${date}' $$`,
-    );
-  await today("2026-12-29");
-  await migrate("202612290002_prompts");
-  await migrate("202612290003_image_uploads");
+  const { db, owner, session, today, migrate } = await database(t);
   const bucket = await db.query(
     "select file_size_limit, allowed_mime_types from storage.buckets where id = 'drawn-today'",
   );
@@ -65,71 +30,193 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
   const scalar = async (sql, args) =>
     (await db.query("select " + sql + " as result", args)).rows[0].result;
   const snapshot = () => scalar("public.journal_snapshot()");
+  // Reproduce the legacy custom check-in before changing the schema.
+  const legacy = randomUUID();
+  const cover = randomUUID();
+  const other = randomUUID();
+  await db.exec(`
+    insert into public.entries values ('2026-12-28','Taipei',array['Camera','watercolor'],'${legacy}');
+    insert into public.entry_images values
+      ('${other}','2026-12-28','other.jpg',1), ('${cover}','2026-12-28','first.jpg',0);
+    insert into storage.objects values ('drawn-today','${cover}.webp'),('drawn-today','${other}.webp');
+  `);
+  await migrate("202612290004_catalog");
+  assert.equal(await scalar("(select count(*) from public.prompts)"), 369);
+  assert.equal(
+    await scalar("(select count(distinct lower(subject)) from public.prompts)"),
+    369,
+  );
+  assert.equal(
+    await scalar(
+      "exists(select from public.prompts where subject='Draw something with wings')",
+    ),
+    false,
+  );
+  await assert.rejects(
+    db.exec("delete from public.prompts where day='2026-12-28'"),
+    /foreign key/,
+  );
+  await assert.rejects(
+    db.exec("insert into public.prompts values ('2026-12-28','test')"),
+    /duplicate/,
+  );
+  const seeded = await snapshot();
+  await migrate("202612290004_catalog");
+  assert.deepEqual(await snapshot(), seeded);
   await db.exec("set role anon");
   const initial = await snapshot();
   assert.equal(initial.signedIn, false);
   assert.deepEqual(initial.assignments, {
-    "2026-12-28": prompts[0],
-    "2026-12-29": prompts[1],
+    "2026-12-28": "Taipei",
+    "2026-12-29": "Draw a pair",
   });
+  const old = initial.entries["2026-12-28"];
+  assert.equal(old.revision, legacy);
+  assert.deepEqual(
+    old.images.map((i) => i.id),
+    [cover, other],
+  );
+  assert.deepEqual(old.tools, ["Camera", "Watercolor"]);
+  assert.equal(initial.catalog.length, 6);
+  assert.equal(await scalar("(select count(*) from public.prompts)"), 2);
   await assert.rejects(
     db.query("select * from drawn.owner"),
     /permission denied/,
   );
   await assert.rejects(
-    db.query("insert into public.prompts (subject) values ('bad')"),
+    db.query("delete from public.prompts"),
     /permission denied/,
   );
-  await db.exec("reset role");
-  await today("2027-12-28");
-  await db.exec("set role anon");
-  const history = (await snapshot()).assignments;
-  assert.equal(Object.keys(history).length, 366);
-  assert.equal(new Set(Object.values(history).slice(0, 365)).size, 365);
-  assert.deepEqual((await snapshot()).assignments, history);
   const id = randomUUID();
   const entry = {
     date: initial.today,
-    prompt: "A drawing",
+    prompt: "Taipei",
     revision: randomUUID(),
-    tools: ["Ink"],
+    tools: [{ name: "Ink" }],
     images: [{ id, name: "ink.jpg" }],
   };
   const save = (payload, expected = null) =>
-    scalar("public.save_journal_entry($1::jsonb, $2::uuid)", [
+    scalar("public.save_journal_entry($1::jsonb,$2::uuid)", [
       JSON.stringify(payload),
       expected,
     ]);
+  const manage = (tool, operation, name = null) =>
+    scalar("public.manage_tool($1,$2,$3)", [tool, operation, name]);
+  const camera = old.toolIds[0];
   await assert.rejects(save(entry), /permission denied/);
+  await assert.rejects(manage(camera, "retire"), /permission denied/);
   await db.exec(
-    `set role authenticated; set test.uid = '${randomUUID()}'; set test.session = '${session}';`,
+    `set role authenticated; set test.uid='${randomUUID()}'; set test.session='${session}';`,
   );
-  await assert.rejects(
-    save(entry),
-    /insufficient_privilege|permission denied|insufficient privilege/,
-  );
+  await assert.rejects(save(entry));
+  await assert.rejects(manage(camera, "retire"));
   await assert.rejects(
     db.query("insert into storage.objects values ('drawn-today','test')"),
     /row-level security/,
   );
-  await db.exec(`set test.uid = '${owner}';`);
+  await db.exec(`set test.uid='${owner}'`);
   assert.equal((await snapshot()).signedIn, true);
   await assert.rejects(save(entry), /Missing image/);
-  assert.deepEqual((await snapshot()).entries, {});
+  assert.deepEqual((await snapshot()).assignments, initial.assignments);
+  assert.deepEqual((await snapshot()).catalog, initial.catalog);
   await db.exec(
-    `insert into storage.objects values ('drawn-today','${id}.webp'),('drawn-today','staging/test');`,
+    `insert into storage.objects values ('drawn-today','${id}.webp'),('drawn-today','staging/test')`,
   );
   assert.equal(await save(entry), true);
+  await db.exec("delete from storage.objects where name not like 'staging/%'");
+  assert.equal(await scalar("(select count(*) from storage.objects)"), 4);
   assert.equal(await save(entry), false);
-  const updated = { ...entry, revision: randomUUID(), prompt: "Edited" };
+  const saved = await snapshot();
+  assert.equal(saved.assignments[entry.date], "Taipei");
+  assert.deepEqual(saved.entries[entry.date].tools, ["Ink"]);
+  const ink = saved.entries[entry.date].toolIds[0];
+  await manage(camera, "rename", "Photography");
+  assert.deepEqual((await snapshot()).entries[old.date].tools, [
+    "Photography",
+    "Watercolor",
+  ]);
+  await assert.rejects(manage(camera, "rename", " ink "), /duplicate/);
+  await manage(ink, "up");
+  assert.equal((await snapshot()).catalog.at(-1).id, camera);
+  await manage(ink, "down");
+  await manage(ink, "retire");
+  const updated = {
+    ...entry,
+    revision: randomUUID(),
+    tools: [{ id: ink }, { id: camera }],
+    prompt: "Edited",
+  };
   assert.equal(await save(updated, entry.revision), true);
-  assert.equal(await save(entry, entry.revision), false);
+  assert.equal(
+    await save({ ...entry, tools: [{ name: "Unexpected" }] }, entry.revision),
+    false,
+  );
+  const edited = await snapshot();
+  assert.equal(edited.catalog.at(-1).active, false);
+  assert.equal(edited.catalog.length, 7);
+  assert.equal(edited.assignments[entry.date], "Edited");
+  assert.deepEqual(edited.entries[entry.date].tools, ["Ink", "Photography"]);
+  await assert.rejects(
+    save(
+      {
+        ...updated,
+        revision: randomUUID(),
+        tools: [{ name: "Ink" }, { id: ink }],
+      },
+      updated.revision,
+    ),
+    /duplicate/,
+  );
+  assert.equal((await snapshot()).catalog.at(-1).active, false);
+  assert.equal(
+    await save(
+      { ...entry, revision: randomUUID(), tools: [{ name: " INK " }] },
+      updated.revision,
+    ),
+    true,
+  );
+  assert.deepEqual((await snapshot()).catalog.at(-1), {
+    id: ink,
+    name: "Ink",
+    active: true,
+  });
+  await db.exec("reset role");
+  await today("2028-01-01");
+  await db.exec("set role authenticated");
+  assert.equal(Object.keys((await snapshot()).assignments).length, 369);
+  const gap = {
+    ...entry,
+    date: "2028-01-01",
+    tools: [],
+    images: [{ id: randomUUID(), name: "gap.jpg" }],
+  };
+  await assert.rejects(save(gap), /Missing image/);
+  assert.equal((await snapshot()).assignments[gap.date], undefined);
+  await db.exec(
+    `insert into storage.objects values ('drawn-today','${gap.images[0].id}.webp')`,
+  );
+  assert.equal(await save(gap), true);
   await db.exec("set role anon");
-  assert.deepEqual((await snapshot()).entries[entry.date], updated);
-  assert.equal(await scalar("(select count(*) from storage.objects)"), 1);
+  assert.equal((await snapshot()).assignments[gap.date], gap.prompt);
+  assert.equal(await scalar("(select count(*) from storage.objects)"), 4);
   await db.exec(
     "reset role; delete from auth.sessions; set role authenticated",
   );
   assert.equal((await snapshot()).signedIn, false);
   await assert.rejects(save(entry, updated.revision));
+  await assert.rejects(manage(ink, "retire"));
+});
+
+test("duplicate scheduled wording aborts the migration without losing the old schema", async (t) => {
+  const { db, migrate } = await database(t);
+  await db.exec("update public.prompts set subject=' DRAW A PAIR ' where id=3");
+  await assert.rejects(
+    migrate("202612290004_catalog"),
+    /Duplicate scheduled prompt/,
+  );
+  await db.exec("rollback");
+  assert.equal(
+    (await db.query("select * from public.daily_prompts")).rows.length,
+    2,
+  );
 });
