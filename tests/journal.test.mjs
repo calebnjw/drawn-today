@@ -44,7 +44,7 @@ test(
   "owner-only publishing, concurrent edits and session revocation",
   { timeout: 20000 },
   async (t) => {
-    const { env, email, password } = await journalBackend(t);
+    const { env, email, password, db } = await journalBackend(t);
     const { origin, url, post } = await startJournal(t, env);
     const get = async () => (await fetch(url)).json();
     const page = async (path, cookie = "") => {
@@ -53,6 +53,26 @@ test(
       return response.text();
     };
     const { today, version } = await get();
+    await t.test(
+      "missing prompts stay empty and scheduled days show the prompt",
+      async () => {
+        assert.match(await page("/"), /Draw a pair/);
+        assert.match(
+          await page("/journal/2026-12-28"),
+          /Draw something with wings/,
+        );
+        const past = await page("/journal/2024-02-29");
+        assert.match(past, /No check-in on this day/);
+        assert.doesNotMatch(past, /text-prompt-mobile/);
+        await db.exec("delete from public.prompts where day='2026-12-29'");
+        const gap = await page("/");
+        assert.match(gap, /aria-label="Drawing subject"/);
+        assert.doesNotMatch(gap, /I drew something different/);
+        await db.exec(
+          "insert into public.prompts values ('2026-12-29','Draw a pair')",
+        );
+      },
+    );
     const refresh = (version, cookie = "") =>
       fetch(url, { headers: { "If-None-Match": '"' + version + '"', cookie } });
     await t.test(

@@ -1,5 +1,3 @@
-import prompts from "./prompts.json";
-
 export type Tool = { id: string; name: string; active: boolean };
 export type ToolSelection =
   { id: string; restore?: boolean } | { name: string };
@@ -45,11 +43,6 @@ export function validDate(key: string) {
   );
 }
 
-export function promptFor(key: string, assignments?: Snapshot["assignments"]) {
-  if (assignments?.[key]) return assignments[key];
-  const index = (Date.parse(key) - Date.parse("2026-12-28")) / 86400000;
-  return prompts[((index % prompts.length) + prompts.length) % prompts.length];
-}
 export function imageUrl(id: string) {
   return "/api/images/" + id;
 }
