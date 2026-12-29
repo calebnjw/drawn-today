@@ -22,7 +22,7 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
     create function auth.jwt() returns jsonb language sql as $$
       select jsonb_build_object('session_id', current_setting('test.session', true)) $$;
     create schema storage;
-    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint);
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
     create table storage.objects (bucket_id text, name text);
     alter table storage.objects enable row level security;
     grant usage on schema storage to anon, authenticated;
@@ -39,6 +39,12 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
     );
   await today("2026-12-29");
   await migrate("202612290002_prompts");
+  await migrate("202612290003_image_uploads");
+  const bucket = await db.query(
+    "select file_size_limit, allowed_mime_types from storage.buckets where id = 'drawn-today'",
+  );
+  assert.equal(Number(bucket.rows[0].file_size_limit), 32 * 1024 * 1024 - 1);
+  assert.deepEqual(bucket.rows[0].allowed_mime_types, ["image/*"]);
   await db.exec(`insert into drawn.owner (user_id) values ('${owner}');`);
   const scalar = async (sql, args) =>
     (await db.query("select " + sql + " as result", args)).rows[0].result;

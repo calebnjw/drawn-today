@@ -135,11 +135,26 @@ test(
       },
     );
     assert.equal((await post(entry, cookie)).status, 400);
-    entry.append(
-      "images",
-      new Blob([readFileSync("images/logo_calendar_painted_circle.jpg")]),
-      "sketch.jpg",
-    );
+    const jpeg = readFileSync("images/logo_calendar_painted_circle.jpg");
+    const limit = 32 * 1024 * 1024;
+    const upload = (bytes) =>
+      entry.set("images", new Blob([bytes], { type: "image/jpeg" }), "sketch.jpg");
+    await t.test("rejects non-images even with a JPEG name and MIME type", async () => {
+      upload("plain text");
+      const response = await post(entry, cookie);
+      assert.equal(response.status, 400);
+      assert.match((await response.json()).error, /Could not read/);
+    });
+    // Pad a decodable JPEG to exercise both sides of the exclusive limit.
+    const padded = Buffer.alloc(limit);
+    jpeg.copy(padded);
+    await t.test("rejects an image exactly 32 MiB in size", async () => {
+      upload(padded);
+      const response = await post(entry, cookie);
+      assert.equal(response.status, 400);
+      assert.match((await response.json()).error, /smaller than 32 MiB/);
+    });
+    upload(padded.subarray(0, limit - 1));
     const saved = await post(entry, cookie);
     assert.equal(saved.status, 200);
     const { revision, images } = await saved.json();
@@ -167,6 +182,7 @@ test(
         assert.equal((await fetch(origin + "/api/images/unknown")).status, 404);
       },
     );
+    upload(jpeg);
     assert.equal((await post(entry, cookie)).status, 409);
     entry.set("images", images[0].id);
     entry.set("revision", revision);

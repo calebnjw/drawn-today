@@ -1,3 +1,4 @@
+import { imageUploadError } from "@/image-upload";
 import { RiUploadLine } from "@remixicon/react";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { promptFor } from "@/journal";
@@ -127,13 +128,18 @@ export default function Editor({
             multiple
             hidden
             onChange={(e) => {
-              const files = Array.from(e.target.files ?? [], (file) => ({
+              const selected = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              for (const file of selected) {
+                const message = imageUploadError(file);
+                if (message) return setError(message);
+              }
+              const files = selected.map((file) => ({
                 file,
                 name: file.name,
                 id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
               }));
               update({ images: [...images, ...files] });
-              e.target.value = "";
             }}
           />
           <div className="actions">

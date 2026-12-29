@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { imageUploadError } from "@/image-upload";
 import type { Entry, Snapshot } from "@/journal";
 
 type JournalActions = {
@@ -58,8 +59,8 @@ async function saveCloud(form: FormData) {
         submission.append("images", file);
         continue;
       }
-      if (file.size > 50 * 1024 * 1024)
-        throw new Error("Choose images up to 50 MB each.");
+      const message = imageUploadError(file);
+      if (message) throw new Error(message);
       const request = new FormData();
       request.set("action", "stage");
       const { path, url } = await post<{ path: string; url: string }>(request);
@@ -67,7 +68,7 @@ async function saveCloud(form: FormData) {
       const uploaded = await fetch(url, {
         method: "PUT",
         body: file,
-        headers: { "Content-Type": file.type || "application/octet-stream" },
+        headers: { "Content-Type": file.type },
       });
       if (!uploaded.ok) throw new Error("Could not upload " + file.name + ".");
       submission.append("images", path);
