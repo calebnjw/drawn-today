@@ -36,11 +36,17 @@ function classes(variant: Variant, extra: string) {
 export function Button({
   variant = "control",
   type = "button",
+  compact = false,
   className = "",
   ...props
-}: ComponentProps<"button"> & { variant?: Variant }) {
+}: ComponentProps<"button"> & { variant?: Variant; compact?: boolean }) {
+  const size = compact ? "h-[30px] rounded-sm px-3 py-0 text-xs" : "";
   return (
-    <button {...props} type={type} className={classes(variant, className)} />
+    <button
+      {...props}
+      type={type}
+      className={classes(variant, `${size} ${className}`)}
+    />
   );
 }
 

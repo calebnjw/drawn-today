@@ -16,7 +16,7 @@ type JournalActions = {
   changeTool: (
     id: string,
     operation: ToolAction,
-    name?: string,
+    value?: string,
   ) => Promise<void>;
   signIn: (form: FormData) => Promise<void>;
   signOut: () => Promise<void>;
@@ -29,12 +29,16 @@ export function useJournal() {
   return context;
 }
 
+class Conflict extends Error {}
+
 async function post<T>(body: FormData): Promise<T> {
   const response = await fetch("/api/journal", {
     method: "POST",
     headers: { "x-journal": "1" },
     body,
   });
+  if (response.status === 409)
+    throw new Conflict((await response.json()).error);
   if (!response.ok)
     throw new Error(
       (await response.json().catch(() => null))?.error ??
@@ -123,16 +127,29 @@ export default function JournalProvider({
     };
   }, [data]);
 
-  async function save(form: FormData) {
-    setData(await saveCloud(form));
+  async function update(request: Promise<Snapshot>) {
+    try {
+      setData(await request);
+    } catch (error) {
+      if (error instanceof Conflict) {
+        const latest = await fetch("/api/journal", { cache: "no-store" }).catch(
+          () => null,
+        );
+        if (latest?.ok) setData(await latest.json());
+      }
+      throw error;
+    }
   }
-  async function changeTool(id: string, operation: ToolAction, name = "") {
+  function save(form: FormData) {
+    return update(saveCloud(form));
+  }
+  async function changeTool(id: string, operation: ToolAction, value = "") {
     const form = new FormData();
     form.set("action", "tool");
     form.set("id", id);
     form.set("operation", operation);
-    form.set("name", name);
-    setData(await post<Snapshot>(form));
+    form.set(operation === "move" ? "target" : "name", value);
+    await update(post<Snapshot>(form));
   }
   async function signIn(form: FormData) {
     form.set("action", "login");

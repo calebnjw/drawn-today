@@ -14,6 +14,7 @@ import {
   cookie,
   photoResponse,
   manageTool,
+  moveTool,
   cloudLogin,
   cloudLogout,
   cloudSave,
@@ -140,10 +141,33 @@ export async function POST(req: NextRequest) {
   if (action === "tool") {
     const id = String(data.get("id"));
     const operation = String(data.get("operation")) as ToolAction;
+    if (!uuid.test(id)) return error("Invalid tool change.");
+    if (operation === "move" || operation === "retire") {
+      const { catalog } = current;
+      const archive = operation === "retire";
+      const from = catalog.findIndex((item) => item.id === id);
+      const to = archive
+        ? catalog.length - 1
+        : catalog.findIndex((item) => item.id === data.get("target"));
+      if (
+        from < 0 ||
+        to < 0 ||
+        (archive
+          ? !catalog[from].active
+          : from === to || catalog[from].active !== catalog[to].active)
+      )
+        return error("Invalid tool destination.");
+      const message = await moveTool(
+        token,
+        id,
+        archive ? null : catalog[to].id,
+        to - from,
+      );
+      return message ? error(message, 409) : json(await state(req));
+    }
     const name = String(data.get("name") ?? "").trim();
     if (
-      !uuid.test(id) ||
-      !["rename", "up", "down", "restore", "retire"].includes(operation) ||
+      !["rename", "restore"].includes(operation) ||
       (operation === "rename" && (!name || name.length > 80))
     )
       return error("Invalid tool change.");
