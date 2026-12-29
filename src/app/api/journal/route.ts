@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
+import sharp, { type Metadata, type Sharp } from "sharp";
 import {
   countError,
   imageSizeLimit,
@@ -24,6 +24,18 @@ import {
 import type { Photo, ToolAction, ToolSelection, PromptUsage } from "@/journal";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const maxInputMegapixels = 120;
+const avifMaxSide = 16_384;
+
+function resizeDrawing(image: Sharp, { width, height }: Metadata) {
+  const pixels = width * height;
+  const longest = Math.max(width, height);
+  // Leave room for the decoder and AVIF encoder when processing large originals.
+  const scale = pixels > 60_000_000 ? Math.sqrt(32_000_000 / pixels) : 1;
+  const side = Math.min(avifMaxSide, Math.floor(longest * scale));
+  if (side < longest) image.resize({ width: side, height: side, fit: "inside" });
+}
+
 function validUsage(
   choice: FormDataEntryValue | null,
   assignment: string | null,
@@ -254,15 +266,16 @@ export async function POST(req: NextRequest) {
       const id = randomUUID();
       try {
         const image = sharp(await file.arrayBuffer(), {
-          limitInputPixels: 60_000_000,
+          limitInputPixels: maxInputMegapixels * 1_000_000,
           failOn: "warning",
         });
-        if ((await image.metadata()).mediaType !== file.type)
+        const metadata = await image.metadata();
+        if (metadata.mediaType !== file.type)
           return error("The image contents do not match its type.");
+        image.timeout({ seconds: 15 }).autoOrient();
+        resizeDrawing(image, metadata);
         const bytes = await image
-          .timeout({ seconds: 15 })
-          .rotate()
-          // Preserve full resolution and fine colored lines in sketches.
+          // Preserve fine colored lines in sketches.
           .avif({ quality: 65, effort: 3, chromaSubsampling: "4:4:4" })
           .toBuffer();
         // An AVIF can be larger than its source. Check before any storage writes.
@@ -272,7 +285,14 @@ export async function POST(req: NextRequest) {
             "Converted images are too large. Choose smaller images.",
           );
         pending.set(id, bytes);
-      } catch {
+      } catch (cause) {
+        if (
+          cause instanceof Error &&
+          cause.message === "Input image exceeds pixel limit"
+        )
+          return error(
+            `${file.name} exceeds the upload limit. Resize it to ${maxInputMegapixels} megapixels or less.`,
+          );
         return error(
           "Could not read " +
             file.name +

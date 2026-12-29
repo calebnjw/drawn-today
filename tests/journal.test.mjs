@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { journalBackend } from "./journal-backend.mjs";
 import { once } from "node:events";
+import { crc32 } from "node:zlib";
 
 async function startJournal(t, env) {
   const child = spawn(
@@ -480,6 +481,18 @@ test("Supabase staging validates the downloaded object before publishing", async
   const oversized = await post(form, cookie);
   assert.equal(oversized.status, 400);
   assert.match((await oversized.json()).error, /32 MiB/);
+  await t.test("reports the pixel limit separately from file size", async () => {
+    type = "image/png";
+    form.set(path, "poster.png");
+    // Change the PNG header and its checksum without allocating a huge raster.
+    bytes = await sharp(jpeg).resize(1, 1).png().toBuffer();
+    bytes.writeUInt32BE(12_001, 16);
+    bytes.writeUInt32BE(10_000, 20);
+    bytes.writeUInt32BE(crc32(bytes.subarray(12, 29)), 29);
+    const response = await post(form, cookie);
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /poster\.png.*120 megapixels/);
+  });
   assert.equal(writes.length, 0);
   await t.test("every supported format publishes as AVIF", async () => {
     for (const format of ["jpeg", "png", "webp", "gif", "avif", "tiff"]) {
@@ -488,12 +501,24 @@ test("Supabase staging validates the downloaded object before publishing", async
       form.set(path, "sketch." + format);
       const saved = await post(form, cookie);
       assert.equal(saved.status, 200, format);
-      assert.equal(
-        (await sharp(writes.at(-1)).metadata()).mediaType,
-        "image/avif",
-      );
+      const output = await sharp(writes.at(-1)).metadata();
+      assert.equal(output.mediaType, "image/avif");
+      assert.equal(output.width, 16);
     }
     assert.equal(writes.length, 6);
+  });
+  await t.test("resizes a small PNG with 72 million pixels without cropping", async () => {
+    type = "image/png";
+    form.set(path, "drawing.png");
+    bytes = await sharp({
+      create: { width: 6000, height: 12000, channels: 3, background: "white" },
+    }).png().toBuffer();
+    const response = await post(form, cookie);
+    assert.equal(response.status, 200);
+    const output = await sharp(writes.at(-1)).metadata();
+    assert.equal(output.mediaType, "image/avif");
+    assert.equal(output.width, 4000);
+    assert.equal(output.height, 8000);
   });
 });
 
