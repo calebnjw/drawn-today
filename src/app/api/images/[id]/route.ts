@@ -1,4 +1,4 @@
-import { photoResponse } from "@/server/journal";
+import { photoResponse } from "@/server/supabase";
 
 export async function GET(
   _req: Request,

@@ -1,9 +1,13 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
-import { type Entry, type Snapshot } from "@/journal";
+import {
+  type Entry,
+  type Snapshot,
+  type ToolSelection,
+} from "@/journal";
 
-export const cloud = process.env.JOURNAL_BACKEND === "supabase";
+export const cookie = "drawn-owner";
 const bucket = "drawn-today";
 
 function client(token?: string) {
@@ -21,16 +25,15 @@ function client(token?: string) {
   });
 }
 
-export async function cloudSnapshot(token?: string): Promise<Snapshot> {
+export async function snapshot(token?: string): Promise<Snapshot> {
   // PostgREST validates the JWT and the RPC checks the owner and active Auth session.
   const { data, error, status } = await client(token).rpc("journal_snapshot");
-  if (token && status === 401) return cloudSnapshot();
+  if (token && status === 401) return snapshot();
   if (error) throw new Error("Supabase journal unavailable: " + error.code);
+  if (!Array.isArray(data?.catalog))
+    throw new Error("Apply the journal catalog migration.");
   return {
     ...data,
-    configured: true,
-    cloud: true,
-    canCreate: data.signedIn,
     version: createHash("sha256").update(JSON.stringify(data)).digest("hex"),
   };
 }
@@ -39,7 +42,7 @@ export async function cloudLogin(email: string, password: string) {
   const db = client();
   const { data, error } = await db.auth.signInWithPassword({ email, password });
   if (error || !data.session) return null;
-  if (!(await cloudSnapshot(data.session.access_token)).signedIn) {
+  if (!(await snapshot(data.session.access_token)).signedIn) {
     await db.auth.signOut({ scope: "local" });
     return null;
   }
@@ -56,7 +59,8 @@ export function drawings(token?: string) {
   return client(token).storage.from(bucket);
 }
 
-export async function cloudPhoto(id: string) {
+export async function photoResponse(id: string) {
+  if (!/^[a-f0-9-]{36}$/.test(id)) return new Response(null, { status: 404 });
   // Use the anonymous role even when the request came from the owner.
   const { data, error } = await drawings().download(id + ".webp");
   if (error) return new Response(null, { status: 404 });
@@ -78,7 +82,7 @@ export async function discard(token: string, paths: string[]) {
 
 export async function cloudSave(
   token: string,
-  entry: Entry,
+  entry: Omit<Entry, "tools" | "toolIds"> & { tools: ToolSelection[] },
   prior: Entry | undefined,
   pending: Map<string, Buffer>,
 ) {

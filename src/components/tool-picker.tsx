@@ -3,36 +3,53 @@ import { useState } from "react";
 import { Chip } from "./ui/chip";
 import { InputField } from "./ui/fields";
 
-const defaults = [
-  "Graphite Pencil",
-  "Watercolor",
-  "Pen & Ink",
-  "Colored Pencils",
-  "Digital",
-];
+import type { ToolSelection } from "@/journal";
+import { useJournal } from "./journal-provider";
 
 export default function ToolPicker({
   selected,
   onChange,
   wrap,
 }: {
-  selected: string[];
-  onChange: (tools: string[]) => void;
+  selected: ToolSelection[];
+  onChange: (tools: ToolSelection[]) => void;
   wrap: boolean;
 }) {
-  const [options, setOptions] = useState(() =>
-    Array.from(new Set([...defaults, ...selected])),
-  );
+  const {
+    data: { catalog },
+  } = useJournal();
   const [adding, setAdding] = useState(false);
+  const selectedIds = new Map(
+    selected.flatMap((t) => ("id" in t ? [[t.id, t] as const] : [])),
+  );
+  const options = [
+    ...selected.flatMap((t) =>
+      "name" in t ? [{ label: t.name, value: t }] : [],
+    ),
+    ...catalog
+      .filter((t) => t.active || selectedIds.has(t.id))
+      .map((t) => ({
+        label: t.name,
+        value: selectedIds.get(t.id) ?? { id: t.id },
+      })),
+  ];
   function commit(value: string) {
     setAdding(false);
-    const text = value.trim();
-    if (!text) return;
-    const existing = options.find(
-      (t) => t.toLowerCase() === text.toLowerCase(),
+    const name = value.trim();
+    if (!name) return;
+    const match = catalog.find(
+      (t) => t.name.toLowerCase() === name.toLowerCase(),
     );
-    if (!existing) setOptions([text, ...options]);
-    onChange(Array.from(new Set([...selected, existing || text])));
+    if (match) {
+      if (!selectedIds.has(match.id))
+        onChange([...selected, { id: match.id, restore: !match.active }]);
+    } else if (
+      !selected.some(
+        (t) => "name" in t && t.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      onChange([...selected, { name }]);
+    }
   }
   return (
     <div
@@ -66,12 +83,12 @@ export default function ToolPicker({
           Add tool
         </Chip>
       )}
-      {options.map((tool) => {
+      {options.map(({ label, value: tool }) => {
         const active = selected.includes(tool);
         return (
           <Chip
             variant="filter"
-            key={tool}
+            key={"id" in tool ? tool.id : "new:" + tool.name}
             selected={active}
             onClick={() =>
               onChange(
@@ -81,7 +98,7 @@ export default function ToolPicker({
               )
             }
           >
-            {tool}
+            {label}
           </Chip>
         );
       })}

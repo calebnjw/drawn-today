@@ -1,29 +1,26 @@
 import prompts from "./prompts.json";
 
+export type Tool = { id: string; name: string; active: boolean };
+export type ToolSelection =
+  { id: string; restore?: boolean } | { name: string };
 export type Photo = { name: string; id: string };
 export type Entry = {
   date: string;
   prompt: string;
   tools: string[];
+  toolIds: string[];
   images: Photo[];
   revision: string;
 };
 export type Journal = Record<string, Entry>;
 export type Snapshot = {
-  cloud?: boolean;
-  assignments?: Record<string, string>;
+  catalog: Tool[];
+  assignments: Record<string, string | undefined>;
   version: string;
   entries: Journal;
   signedIn: boolean;
-  configured: boolean;
   today: string;
-  canCreate: boolean;
 };
-export function todayKey() {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: process.env.JOURNAL_TIME_ZONE || "Asia/Singapore",
-  }).format(new Date());
-}
 export function shift(key: string, n: number) {
   const d = new Date(key);
   d.setUTCDate(d.getUTCDate() + n);

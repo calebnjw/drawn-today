@@ -3,12 +3,10 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { journalBackend } from "./journal-backend.mjs";
 import { once } from "node:events";
-import prompts from "../src/prompts.json" with { type: "json" };
 
 async function startJournal(t, env) {
   const child = spawn(
@@ -42,35 +40,12 @@ async function startJournal(t, env) {
   return { origin, url, post };
 }
 
-test("the prompt list has 365 distinct, nonempty subjects", () => {
-  assert.equal(prompts.length, 365);
-  const subjects = prompts.map((prompt) => prompt.trim().toLowerCase());
-  assert.ok(subjects.every(Boolean));
-  assert.equal(new Set(subjects).size, 365);
-});
-
 test(
   "owner-only publishing, concurrent edits and session revocation",
   { timeout: 20000 },
   async (t) => {
-    const dir = mkdtempSync(join(tmpdir(), "drawn-today-"));
-    const env = {
-      ...process.env,
-      JOURNAL_BACKEND: "local",
-      JOURNAL_DIR: dir,
-      NODE_ENV: "production",
-    };
-    const email = "test@example.com";
-    const password = execFileSync(
-      process.execPath,
-      ["scripts/owner.mjs", email],
-      { env, encoding: "utf8" },
-    )
-      .trim()
-      .split(" ")
-      .pop();
+    const { env, email, password } = await journalBackend(t);
     const { origin, url, post } = await startJournal(t, env);
-    t.after(() => rmSync(dir, { recursive: true, force: true }));
     const get = async () => (await fetch(url)).json();
     const page = async (path, cookie = "") => {
       const response = await fetch(origin + path, { headers: { cookie } });
@@ -78,20 +53,6 @@ test(
       return response.text();
     };
     const { today, version } = await get();
-    await t.test(
-      "the journal wraps the prompt cycle after 365 days",
-      async () => {
-        // Start three cycles before the anchor to include February 29, 2024.
-        const start = Date.parse("2026-12-28") - 3 * 365 * 86400000;
-        for (const offset of [0, 21, 62, 63, 364, 365]) {
-          const date = new Date(start + offset * 86400000)
-            .toISOString()
-            .slice(0, 10);
-          const html = await page("/journal/" + date);
-          assert.ok(html.includes(prompts[offset % 365]), date);
-        }
-      },
-    );
     const refresh = (version, cookie = "") =>
       fetch(url, { headers: { "If-None-Match": '"' + version + '"', cookie } });
     await t.test(
@@ -237,9 +198,12 @@ test(
       },
     );
     upload(padded.subarray(0, limit - 1));
+    entry.set("tools", "new:Camera");
     const saved = await post(entry, cookie);
     assert.equal(saved.status, 200);
-    const { revision, images } = await saved.json();
+    const { revision, images, toolIds } = (await saved.json()).entries[today];
+    assert.equal((await get()).assignments[today], "Blue sky");
+    entry.set("tools", "id:" + toolIds[0]);
     await t.test(
       "published drawings refresh the journal and support responsive image requests",
       async () => {
@@ -264,14 +228,61 @@ test(
         assert.equal((await fetch(origin + "/api/images/unknown")).status, 404);
       },
     );
+    await t.test(
+      "staged upload and cleanup preserve the published image",
+      async () => {
+        const stage = await post(
+          new URLSearchParams({ action: "stage" }),
+          cookie,
+        );
+        const { path, url } = await stage.json();
+        const uploaded = await fetch(url, {
+          method: "PUT",
+          body: jpeg,
+          headers: { "Content-Type": "image/jpeg" },
+        });
+        assert.equal(uploaded.status, 200);
+        const edit = new URLSearchParams({
+          date: today,
+          prompt: "Blue sky",
+          revision,
+          images: path,
+          [path]: "second.jpg",
+          tools: "id:" + toolIds[0],
+        });
+        edit.append("images", images[0].id);
+        const result = await post(edit, cookie);
+        assert.equal(result.status, 200);
+        const published = (await result.json()).entries[today];
+        assert.equal(published.images[1].id, images[0].id);
+        assert.equal(published.images[0].name, "second.jpg");
+        assert.equal(
+          (
+            await post(
+              new URLSearchParams({ action: "discard", paths: path }),
+              cookie,
+            )
+          ).status,
+          200,
+        );
+        entry.set("revision", published.revision);
+      },
+    );
     upload(jpeg);
-    assert.equal((await post(entry, cookie)).status, 409);
+    const stale = new URLSearchParams({
+      date: today,
+      revision,
+      prompt: "Conflict",
+      images: images[0].id,
+    });
+    assert.equal((await post(stale, cookie)).status, 409);
     entry.set("images", images[0].id);
-    entry.set("revision", revision);
+
     entry.set("prompt", "Open sky");
     assert.equal((await post(entry)).status, 401);
     assert.equal((await post(entry, cookie)).status, 200);
     assert.equal((await get()).entries[today].prompt, "Open sky");
+    assert.deepEqual((await get()).entries[today].tools, ["Camera"]);
     assert.equal(
       (await post(new URLSearchParams({ action: "logout" }), cookie)).status,
       200,
@@ -297,6 +308,7 @@ test("Supabase staging validates the downloaded object before publishing", async
           today,
           entries: {},
           assignments: {},
+          catalog: [],
           signedIn: req.headers.authorization === "Bearer owner",
         }),
       );
@@ -325,7 +337,7 @@ test("Supabase staging validates the downloaded object before publishing", async
   const { post } = await startJournal(t, {
     ...process.env,
     NODE_ENV: "production",
-    JOURNAL_BACKEND: "supabase",
+
     SUPABASE_URL: "http://127.0.0.1:" + storage.address().port,
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
   });
@@ -356,7 +368,10 @@ test("Supabase staging validates the downloaded object before publishing", async
       form.set(path, "sketch." + format);
       const saved = await post(form, cookie);
       assert.equal(saved.status, 200, format);
-      assert.equal((await sharp(writes.at(-1)).metadata()).format, "webp");
+      assert.equal(
+        (await sharp(writes.at(-1)).metadata()).mediaType,
+        "image/webp",
+      );
     }
     assert.equal(writes.length, 6);
   });

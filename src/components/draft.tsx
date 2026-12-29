@@ -7,14 +7,14 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import type { Entry, Photo } from "@/journal";
+import type { Entry, Photo, ToolSelection } from "@/journal";
 
 export type StagedImage = Photo & { file?: File };
 export type Draft = {
   date: string;
   custom: boolean;
   subject: string;
-  tools: string[];
+  tools: ToolSelection[];
   images: StagedImage[];
 };
 export function createDraft(date: string, entry?: Entry): Draft {
@@ -22,7 +22,7 @@ export function createDraft(date: string, entry?: Entry): Draft {
     date,
     custom: !!entry,
     subject: entry?.prompt ?? "",
-    tools: entry?.tools ?? [],
+    tools: entry?.toolIds.map((id) => ({ id })) ?? [],
     images: entry?.images ?? [],
   };
 }

@@ -3,11 +3,11 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
-import { headers, cookies } from "next/headers";
+import { cookies } from "next/headers";
 import Header from "@/components/header";
 import { DraftProvider } from "@/components/draft";
 import JournalProvider from "@/components/journal-provider";
-import { snapshot, cookie } from "@/server/journal";
+import { snapshot, cookie } from "@/server/supabase";
 
 export const metadata = {
   title: { default: "Drawn Today", template: "%s · Drawn Today" },
@@ -34,10 +34,23 @@ const themeScript = `
 
 async function Sketchbook({ children }: { children: ReactNode }) {
   await connection();
-  const initial = await snapshot(
-    (await cookies()).get(cookie)?.value,
-    (await headers()).get("host"),
+  const initial = await snapshot((await cookies()).get(cookie)?.value).catch(
+    (error) => {
+      console.error("Unable to load journal", error.message);
+      return null;
+    },
   );
+  if (!initial)
+    return (
+      <main className="m-auto text-center" role="alert">
+        <p>Could not load the journal.</p>
+        <form method="get">
+          <button className="mt-4 underline" type="submit">
+            Try again
+          </button>
+        </form>
+      </main>
+    );
   return (
     <JournalProvider initial={initial}>
       <Header />
