@@ -3,6 +3,7 @@ import { randomUUID, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import sharp from "sharp";
+import { imageSizeError, imageSizeLimit } from "@/image-upload";
 import {
   cloud,
   cloudLogin,
@@ -164,6 +165,7 @@ export async function POST(req: NextRequest) {
         return error("Invalid image selection.");
       images.push(photo);
     } else {
+      if (file.size >= imageSizeLimit) return error(imageSizeError);
       total += file.size;
       if (total > 64 * 1024 * 1024)
         return error("Choose less than 64 MB of images.");

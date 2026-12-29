@@ -38,7 +38,7 @@ Run a single Node.js instance with a persistent writable disk. Use `npm run buil
 
 Local files remain the default. Use a dedicated Supabase project for cloud mode.
 
-1. Apply the [schema](./supabase/migrations/202612290001_journal.sql) and [365 prompts](./supabase/migrations/202612290002_prompts.sql) once, in that order, in the SQL editor or via Supabase migrations.
+1. Apply the [schema](./supabase/migrations/202612290001_journal.sql), [365 prompts](./supabase/migrations/202612290002_prompts.sql) and [image upload limits](./supabase/migrations/202612290003_image_uploads.sql) once, in that order, in the SQL editor or via Supabase migrations.
 2. In Authentication → Users → Add user → Create new user, create and confirm the journal owner. Disable new signups in Auth settings for this single-owner project. In the SQL editor, replace the placeholder with that user's UUID and run the following once.
 
    ```sql
@@ -57,7 +57,7 @@ Local files remain the default. Use a dedicated Supabase project for cloud mode.
 
 A new day starts at midnight Singapore time in `drawn.today()`. The first journal read assigns a random unused prompt and fills any skipped days, so there is no scheduled job. The initial seed preserves the fixed rotation from December 28, 2026 through setup. Earlier dates use the bundled list. Historical assignments keep their original text. Edit or retire subjects (`active = false`) in the prompts table. Keep at least one active prompt.
 
-The private `drawn-today` bucket accepts up to 50 MiB per file, subject to the project's storage limits. The app accepts 64 MiB per submission. Signed uploads go straight to `staging/` and the server converts them to WebP. Only published images are publicly readable. Interrupted uploads can leave private files in `staging/`. Review and remove old staging files in Storage if necessary.
+The private `drawn-today` bucket accepts image uploads strictly smaller than 32 MiB per file, subject to the project's storage limits. The app accepts 64 MiB per submission. Signed uploads go straight to `staging/` and the server must decode each image and convert it to WebP before publishing. Only published images are publicly readable. Interrupted uploads can leave private files in `staging/`. Review and remove old staging files in Storage if necessary.
 
 ### Import an existing local check-in
 
