@@ -3,8 +3,11 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFile, spawn } from "node:child_process";
+import { promisify } from "node:util";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { journalBackend } from "./journal-backend.mjs";
 import { once } from "node:events";
 
@@ -406,4 +409,51 @@ test("Supabase staging validates the downloaded object before publishing", async
     }
     assert.equal(writes.length, 6);
   });
+});
+
+test("recovery imports a missing date once and never overwrites a different entry", async (t) => {
+  const { env, email, password, db } = await journalBackend(t);
+  const dir = mkdtempSync(join(tmpdir(), "drawn-import-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const date = "2026-12-27";
+  const id = randomUUID();
+  const entry = {
+    date,
+    revision: randomUUID(),
+    prompt: "Recovery",
+    tools: ["Watercolor", "Camera"],
+    images: [{ id, name: "draw.jpg" }],
+  };
+  writeFileSync(
+    join(dir, id),
+    await sharp("images/logo_calendar_painted_circle.jpg")
+      .resize(16)
+      .webp()
+      .toBuffer(),
+  );
+  const write = () =>
+    writeFileSync(join(dir, "entries.json"), JSON.stringify({ [date]: entry }));
+  write();
+  const restore = () =>
+    promisify(execFile)(
+      process.execPath,
+      ["scripts/import-journal.mjs", "--date", date],
+      {
+        env: {
+          ...env,
+          OWNER_EMAIL: email,
+          OWNER_PASSWORD: password,
+          JOURNAL_DIR: dir,
+        },
+      },
+    );
+  await restore();
+  await restore();
+  entry.prompt = "Different";
+  write();
+  await assert.rejects(restore(), /No overwrite/);
+  const { rows } = await db.query("select public.journal_snapshot() as snap");
+  assert.equal(rows[0].snap.assignments[date], "Recovery");
+  assert.equal(rows[0].snap.catalog.length, 6);
+  assert.equal(rows[0].snap.entries[date].images.length, 1);
 });

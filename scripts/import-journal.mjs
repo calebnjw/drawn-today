@@ -54,17 +54,24 @@ if (error) throw new Error("Owner sign-in failed.");
 try {
   const before = await snapshot(db);
   assert.ok(before.signedIn, "This account is not the designated owner.");
-  assert.ok(
-    before.assignments[date],
-    "No assignment for the local entry date.",
-  );
-  const existing = before.entries[date];
-  if (existing)
+  const tools = entry.tools.map((name) => {
+    const tool = before.catalog.find(
+      (t) => t.name.toLowerCase() === name.trim().toLowerCase(),
+    );
+    return tool ? { id: tool.id } : { name: name.trim() };
+  });
+  function verifyEntry(saved) {
+    const { toolIds, ...original } = saved;
+    assert.equal(toolIds.length, entry.tools.length);
+    const normalize = (names) => names.map((n) => n.trim().toLowerCase());
     assert.deepEqual(
-      existing,
-      entry,
+      { ...original, tools: normalize(original.tools) },
+      { ...entry, tools: normalize(entry.tools) },
       "A different entry exists. No overwrite.",
     );
+  }
+  const existing = before.entries[date];
+  if (existing) verifyEntry(existing);
   const bucket = db.storage.from("drawn-today");
   for (const { path, bytes } of files) {
     if (!existing) {
@@ -87,7 +94,7 @@ try {
   }
   if (!existing) {
     const { data, error } = await db.rpc("save_journal_entry", {
-      payload: entry,
+      payload: { ...entry, tools },
       expected: null,
     });
     if (error || !data)
@@ -96,7 +103,7 @@ try {
       );
   }
   const after = await snapshot(viewer);
-  assert.deepEqual(after.entries[date], entry);
+  verifyEntry(after.entries[date]);
   for (const { path, bytes } of files) {
     const { data } = await viewer.storage.from("drawn-today").download(path);
     assert.ok(
