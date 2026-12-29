@@ -1,4 +1,4 @@
-import { imageUploadError } from "@/image-upload";
+import { imageTypes, selectionError } from "@/image-upload";
 import { RiUploadLine } from "@remixicon/react";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { promptFor } from "@/journal";
@@ -124,16 +124,17 @@ export default function Editor({
           <input
             ref={picker}
             type="file"
-            accept="image/*"
+            accept={imageTypes.join(",")}
             multiple
             hidden
             onChange={(e) => {
               const selected = Array.from(e.target.files ?? []);
               e.target.value = "";
-              for (const file of selected) {
-                const message = imageUploadError(file);
-                if (message) return setError(message);
-              }
+              const message = selectionError([
+                ...images.flatMap((image) => image.file ?? []),
+                ...selected,
+              ]);
+              if (message) return setError(message);
               const files = selected.map((file) => ({
                 file,
                 name: file.name,

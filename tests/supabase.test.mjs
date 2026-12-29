@@ -44,7 +44,23 @@ test("Supabase migrations, prompt history and access rules", async (t) => {
     "select file_size_limit, allowed_mime_types from storage.buckets where id = 'drawn-today'",
   );
   assert.equal(Number(bucket.rows[0].file_size_limit), 32 * 1024 * 1024 - 1);
-  assert.deepEqual(bucket.rows[0].allowed_mime_types, ["image/*"]);
+  assert.deepEqual(bucket.rows[0].allowed_mime_types, [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+    "image/tiff",
+  ]);
+  await db.exec(
+    "update storage.buckets set file_size_limit = 1000, allowed_mime_types = array['image/webp']",
+  );
+  await migrate("202612290003_image_uploads");
+  const strict = await db.query(
+    "select file_size_limit, allowed_mime_types from storage.buckets",
+  );
+  assert.equal(Number(strict.rows[0].file_size_limit), 1000);
+  assert.deepEqual(strict.rows[0].allowed_mime_types, ["image/webp"]);
   await db.exec(`insert into drawn.owner (user_id) values ('${owner}');`);
   const scalar = async (sql, args) =>
     (await db.query("select " + sql + " as result", args)).rows[0].result;

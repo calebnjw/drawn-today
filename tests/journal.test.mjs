@@ -1,3 +1,6 @@
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+import sharp from "sharp";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
@@ -6,6 +9,38 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 import prompts from "../src/prompts.json" with { type: "json" };
+
+async function startJournal(t, env) {
+  const child = spawn(
+    process.execPath,
+    ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "0"],
+    { env, stdio: ["ignore", "pipe", "inherit"] },
+  );
+  t.after(async () => {
+    if (child.exitCode === null) {
+      const exit = once(child, "exit");
+      child.kill();
+      await exit;
+    }
+  });
+  let logs = "";
+  for await (const line of child.stdout.iterator({
+    destroyOnReturn: false,
+  })) {
+    logs += line;
+    if (logs.includes("Ready in")) break;
+  }
+  const origin = logs.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
+  assert.ok(origin, logs);
+  const url = origin + "/api/journal";
+  const post = (body, cookie = "") =>
+    fetch(url, {
+      method: "POST",
+      headers: { origin, cookie, "x-journal": "1" },
+      body,
+    });
+  return { origin, url, post };
+}
 
 test("the prompt list has 365 distinct, nonempty subjects", () => {
   assert.equal(prompts.length, 365);
@@ -34,43 +69,9 @@ test(
       .trim()
       .split(" ")
       .pop();
-    const child = spawn(
-      process.execPath,
-      [
-        "node_modules/next/dist/bin/next",
-        "start",
-        "-H",
-        "127.0.0.1",
-        "-p",
-        "0",
-      ],
-      { env, stdio: ["ignore", "pipe", "inherit"] },
-    );
-    t.after(async () => {
-      if (child.exitCode === null) {
-        const exit = once(child, "exit");
-        child.kill();
-        await exit;
-      }
-      rmSync(dir, { recursive: true, force: true });
-    });
-    let logs = "";
-    for await (const line of child.stdout.iterator({
-      destroyOnReturn: false,
-    })) {
-      logs += line;
-      if (logs.includes("Ready in")) break;
-    }
-    const origin = logs.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0];
-    assert.ok(origin, logs);
-    const url = origin + "/api/journal";
+    const { origin, url, post } = await startJournal(t, env);
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
     const get = async () => (await fetch(url)).json();
-    const post = (body, cookie = "") =>
-      fetch(url, {
-        method: "POST",
-        headers: { origin, cookie, "x-journal": "1" },
-        body,
-      });
     const page = async (path, cookie = "") => {
       const response = await fetch(origin + path, { headers: { cookie } });
       assert.equal(response.status, 200);
@@ -138,12 +139,79 @@ test(
     const jpeg = readFileSync("images/logo_calendar_painted_circle.jpg");
     const limit = 32 * 1024 * 1024;
     const upload = (bytes) =>
-      entry.set("images", new Blob([bytes], { type: "image/jpeg" }), "sketch.jpg");
-    await t.test("rejects non-images even with a JPEG name and MIME type", async () => {
-      upload("plain text");
-      const response = await post(entry, cookie);
-      assert.equal(response.status, 400);
-      assert.match((await response.json()).error, /Could not read/);
+      entry.set(
+        "images",
+        new Blob([bytes], { type: "image/jpeg" }),
+        "sketch.jpg",
+      );
+    await t.test(
+      "rejects non-images even with a JPEG name and MIME type",
+      async () => {
+        upload("plain text");
+        const response = await post(entry, cookie);
+        assert.equal(response.status, 400);
+        assert.match((await response.json()).error, /Could not read/);
+      },
+    );
+    await t.test(
+      "requires nonempty, supported images with matching content",
+      async () => {
+        for (const [bytes, type] of [
+          ["", "image/jpeg"],
+          [jpeg, "text/plain"],
+          [jpeg, "image/png"],
+          [jpeg.subarray(0, jpeg.length / 2), "image/jpeg"],
+          [
+            '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>',
+            "image/svg+xml",
+          ],
+        ]) {
+          entry.set("images", new Blob([bytes], { type }), "drawing.jpg");
+          assert.equal((await post(entry, cookie)).status, 400, type);
+        }
+        upload(jpeg);
+        entry.append(
+          "images",
+          new Blob([""], { type: "image/png" }),
+          "empty.png",
+        );
+        assert.equal((await post(entry, cookie)).status, 400);
+        assert.deepEqual((await get()).entries, {});
+      },
+    );
+    await t.test(
+      "rejects malformed forms and bounds requests without a declared length",
+      async () => {
+        const send = (body) =>
+          fetch(url, {
+            method: "POST",
+            duplex: "half",
+            headers: {
+              origin,
+              "x-journal": "1",
+              "content-type": "multipart/form-data; boundary=test",
+            },
+            body,
+          });
+        assert.equal((await send("invalid")).status, 400);
+        const chunked = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array(129 * 1024));
+            controller.close();
+          },
+        });
+        assert.equal((await send(chunked)).status, 401);
+      },
+    );
+    await t.test("bounds the number of new files before decoding", async () => {
+      const small = new Blob([await sharp(jpeg).resize(8).png().toBuffer()], {
+        type: "image/png",
+      });
+      entry.delete("images");
+      for (let i = 0; i < 33; i++) entry.append("images", small, "sketch.png");
+      const result = await post(entry, cookie);
+      assert.equal(result.status, 400);
+      assert.match((await result.json()).error, /32 new images/);
     });
     // Pad a decodable JPEG to exercise both sides of the exclusive limit.
     const padded = Buffer.alloc(limit);
@@ -154,6 +222,20 @@ test(
       assert.equal(response.status, 400);
       assert.match((await response.json()).error, /smaller than 32 MiB/);
     });
+    await t.test(
+      "rejects combined uploads exceeding 64 MiB before saving",
+      async () => {
+        upload(padded.subarray(0, limit - 1));
+        entry.append("images", entry.get("images"));
+        entry.append(
+          "images",
+          new Blob([jpeg], { type: "image/jpeg" }),
+          "extra.jpg",
+        );
+        assert.equal((await post(entry, cookie)).status, 413);
+        assert.deepEqual((await get()).entries, {});
+      },
+    );
     upload(padded.subarray(0, limit - 1));
     const saved = await post(entry, cookie);
     assert.equal(saved.status, 200);
@@ -197,3 +279,85 @@ test(
     assert.equal((await post(entry, cookie)).status, 401);
   },
 );
+
+test("Supabase staging validates the downloaded object before publishing", async (t) => {
+  const today = "2026-12-29";
+  const jpeg = readFileSync("images/logo_calendar_painted_circle.jpg");
+  const path = "staging/" + randomUUID();
+  let type = "image/png";
+  let bytes = jpeg;
+  let downloads = 0;
+  const writes = [];
+  const storage = createServer(async (req, res) => {
+    const route = req.url.split("?")[0];
+    res.setHeader("Content-Type", "application/json");
+    if (route === "/rest/v1/rpc/journal_snapshot") {
+      res.end(
+        JSON.stringify({
+          today,
+          entries: {},
+          assignments: {},
+          signedIn: req.headers.authorization === "Bearer owner",
+        }),
+      );
+    } else if (route === "/storage/v1/object/drawn-today/" + path) {
+      downloads++;
+      res.setHeader("Content-Type", type);
+      res.end(bytes);
+    } else if (
+      route.startsWith("/storage/v1/object/drawn-today/") &&
+      req.method === "POST"
+    ) {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      writes.push(Buffer.concat(chunks));
+      res.end("{}");
+    } else if (route === "/rest/v1/rpc/save_journal_entry") {
+      res.end("true");
+    } else {
+      res.writeHead(404);
+      res.end("{}");
+    }
+  });
+  storage.listen(0, "127.0.0.1");
+  await once(storage, "listening");
+  t.after(() => storage.close());
+  const { post } = await startJournal(t, {
+    ...process.env,
+    NODE_ENV: "production",
+    JOURNAL_BACKEND: "supabase",
+    SUPABASE_URL: "http://127.0.0.1:" + storage.address().port,
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+  });
+  const form = new URLSearchParams({
+    date: today,
+    prompt: "Drawing",
+    revision: "",
+    images: path,
+    [path]: "sketch.jpg",
+  });
+  const cookie = "drawn-owner=owner";
+  assert.equal((await post(form)).status, 401);
+  form.append("images", path);
+  assert.equal((await post(form, cookie)).status, 400);
+  assert.equal(downloads, 0);
+  form.set("images", path);
+  assert.equal((await post(form, cookie)).status, 400);
+  type = "image/jpeg";
+  bytes = Buffer.alloc(32 * 1024 * 1024);
+  const oversized = await post(form, cookie);
+  assert.equal(oversized.status, 400);
+  assert.match((await oversized.json()).error, /32 MiB/);
+  assert.equal(writes.length, 0);
+  await t.test("every supported format publishes as WebP", async () => {
+    for (const format of ["jpeg", "png", "webp", "gif", "avif", "tiff"]) {
+      bytes = await sharp(jpeg).resize(16).toFormat(format).toBuffer();
+      type = "image/" + format;
+      form.set(path, "sketch." + format);
+      const saved = await post(form, cookie);
+      assert.equal(saved.status, 200, format);
+      assert.equal((await sharp(writes.at(-1)).metadata()).format, "webp");
+    }
+    assert.equal(writes.length, 6);
+  });
+});
