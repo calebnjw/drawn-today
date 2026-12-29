@@ -1,7 +1,6 @@
 import { imageTypes, selectionError } from "@/image-upload";
 import { RiUploadLine } from "@remixicon/react";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { promptFor } from "@/journal";
 import { useJournal } from "./journal-provider";
 import type { Draft } from "./draft";
 import ImageTray from "./image-tray";
@@ -23,10 +22,12 @@ export default function Editor({
   revision,
   cancel,
 }: Props) {
-  const { date, custom, subject, tools, images } = draft;
+  const { date, subject, tools, images } = draft;
   const {
     data: { assignments },
   } = useJournal();
+  const assignment = assignments[date];
+  const custom = draft.custom || !assignment;
   const editing = revision !== undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -40,12 +41,12 @@ export default function Editor({
     maxLength: 500,
     value: subject,
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      update({ subject: event.target.value }),
+      update({ subject: event.target.value, custom: true }),
   };
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!images.length || busy) return;
-    const prompt = custom ? subject.trim() : promptFor(date, assignments);
+    const prompt = custom ? subject.trim() : assignment;
     if (!prompt) return setError("Enter a drawing subject.");
     const data = new FormData();
     data.set("date", date);
@@ -89,7 +90,7 @@ export default function Editor({
                 aria-hidden={custom}
                 className="col-start-1 row-start-1 transition-opacity duration-240 ease-surface-enter aria-hidden:pointer-events-none aria-hidden:opacity-0 motion-reduce:transition-none"
               >
-                {promptFor(date, assignments)}
+                {assignment}
               </h1>
               {custom && (
                 <textarea
@@ -100,12 +101,14 @@ export default function Editor({
                 />
               )}
             </div>
-            <Checkbox
-              checked={custom}
-              onChange={(e) => update({ custom: e.target.checked })}
-            >
-              I drew something different from the prompt
-            </Checkbox>
+            {assignment && (
+              <Checkbox
+                checked={custom}
+                onChange={(e) => update({ custom: e.target.checked })}
+              >
+                I drew something different from the prompt
+              </Checkbox>
+            )}
           </>
         )}
       </section>

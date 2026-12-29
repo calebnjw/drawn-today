@@ -3,7 +3,7 @@ import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { useState } from "react";
-import { label, promptFor, imageUrl, type Entry } from "@/journal";
+import { label, imageUrl, type Entry } from "@/journal";
 import { useJournal } from "./journal-provider";
 import { Button } from "./ui/button";
 import { Tags } from "./ui/chip";
@@ -66,9 +66,11 @@ export default function JournalDay({ date }: { date: string }) {
           </>
         ) : (
           <>
-            <p className="max-w-2xl font-prompt text-prompt-mobile text-balance wrap-anywhere sm:text-prompt-lg">
-              {promptFor(date, assignments)}
-            </p>
+            {assignments[date] && (
+              <p className="max-w-2xl font-prompt text-prompt-mobile text-balance wrap-anywhere sm:text-prompt-lg">
+                {assignments[date]}
+              </p>
+            )}
             <span className="rounded-full border border-light-outline-variant bg-light-surface-container-low dark:border-dark-outline-variant dark:bg-dark-surface-container-low px-4 py-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
               No check-in on this day
             </span>

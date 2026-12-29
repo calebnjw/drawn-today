@@ -5,7 +5,7 @@ import {
   RiSkipLeftLine,
   RiSkipRightLine,
 } from "@remixicon/react";
-import { label, shift, promptFor, type Snapshot } from "@/journal";
+import { label, shift, type Snapshot } from "@/journal";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 
@@ -161,7 +161,12 @@ export default function Calendar({
         hidden={!hover}
         className="pointer-events-none fixed z-10 max-h-[75vh] max-w-[272px] overflow-hidden rounded-lg border border-light-on-surface bg-light-surface-container-lowest px-4 py-3 text-center font-prompt text-base wrap-anywhere text-light-on-surface dark:border-dark-on-surface-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface max-sm:hidden"
       >
-        {hover && (entries[hover]?.prompt ?? promptFor(hover, assignments))}
+        {hover &&
+          (entries[hover]?.prompt ??
+            assignments[hover] ??
+            (hover === today
+              ? "Draw your own subject"
+              : "No check-in on this day"))}
         {hover && !!entries[hover]?.tools.length && (
           <span className="mt-1 block font-sans text-label-sm text-light-primary dark:text-dark-primary">
             {entries[hover].tools.join(" · ")}
