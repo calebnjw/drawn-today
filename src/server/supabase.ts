@@ -5,6 +5,7 @@ import {
   type Entry,
   type Snapshot,
   type ToolSelection,
+  type ToolAction,
 } from "@/journal";
 
 export const cookie = "drawn-owner";
@@ -114,4 +115,19 @@ export async function cloudSave(
       committed ? removed.map((p) => p.id + ".webp") : uploaded,
     );
   }
+}
+
+export async function manageTool(
+  token: string,
+  tool: string,
+  operation: ToolAction,
+  name: string,
+) {
+  const { error } = await client(token).rpc("manage_tool", {
+    tool,
+    operation,
+    new_name: name,
+  });
+  if (error?.code === "23505") return "A tool with that name already exists.";
+  if (error) return "Could not update the tool. Refresh and try again.";
 }

@@ -13,13 +13,14 @@ import {
   snapshot,
   cookie,
   photoResponse,
+  manageTool,
   cloudLogin,
   cloudLogout,
   cloudSave,
   discard,
   drawings,
 } from "@/server/supabase";
-import { type Photo, type ToolSelection } from "@/journal";
+import { type Photo, type ToolAction, type ToolSelection } from "@/journal";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function parseTools(values: FormDataEntryValue[]): ToolSelection[] | null {
@@ -136,6 +137,19 @@ export async function POST(req: NextRequest) {
   const current = access ?? (await state(req));
   if (!token || !current.signedIn)
     return error("Sign in as the owner to save.", 401);
+  if (action === "tool") {
+    const id = String(data.get("id"));
+    const operation = String(data.get("operation")) as ToolAction;
+    const name = String(data.get("name") ?? "").trim();
+    if (
+      !uuid.test(id) ||
+      !["rename", "up", "down", "restore", "retire"].includes(operation) ||
+      (operation === "rename" && (!name || name.length > 80))
+    )
+      return error("Invalid tool change.");
+    const message = await manageTool(token, id, operation, name);
+    return message ? error(message, 409) : json(await state(req));
+  }
   if (action === "stage") {
     const path = "staging/" + randomUUID();
     const { data: upload, error: failure } =

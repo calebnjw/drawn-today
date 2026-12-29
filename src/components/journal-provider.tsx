@@ -8,11 +8,16 @@ import {
   type ReactNode,
 } from "react";
 import { selectionError } from "@/image-upload";
-import type { Snapshot } from "@/journal";
+import type { ToolAction, Snapshot } from "@/journal";
 
 type JournalActions = {
   data: Snapshot;
   save: (form: FormData) => Promise<void>;
+  changeTool: (
+    id: string,
+    operation: ToolAction,
+    name?: string,
+  ) => Promise<void>;
   signIn: (form: FormData) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -121,6 +126,14 @@ export default function JournalProvider({
   async function save(form: FormData) {
     setData(await saveCloud(form));
   }
+  async function changeTool(id: string, operation: ToolAction, name = "") {
+    const form = new FormData();
+    form.set("action", "tool");
+    form.set("id", id);
+    form.set("operation", operation);
+    form.set("name", name);
+    setData(await post<Snapshot>(form));
+  }
   async function signIn(form: FormData) {
     form.set("action", "login");
     await post(form);
@@ -141,7 +154,7 @@ export default function JournalProvider({
     }));
   }
   return (
-    <JournalContext value={{ data, save, signIn, signOut }}>
+    <JournalContext value={{ data, save, signIn, signOut, changeTool }}>
       {offline && (
         <p
           role="status"

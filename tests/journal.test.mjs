@@ -223,7 +223,18 @@ test(
     assert.equal(saved.status, 200);
     const { revision, images, toolIds } = (await saved.json()).entries[today];
     assert.equal((await get()).assignments[today], "Blue sky");
+    const rename = new URLSearchParams({
+      action: "tool",
+      id: toolIds[0],
+      operation: "rename",
+      name: "Film",
+    });
+    assert.equal((await post(rename)).status, 401);
+    const changedTool = await post(rename, cookie);
+    assert.equal(changedTool.status, 200);
+    assert.deepEqual((await changedTool.json()).entries[today].tools, ["Film"]);
     entry.set("tools", "id:" + toolIds[0]);
+    assert.match(await page("/profile", cookie), /Manage Tools/);
     await t.test(
       "published drawings refresh the journal and support responsive image requests",
       async () => {
@@ -302,7 +313,7 @@ test(
     assert.equal((await post(entry)).status, 401);
     assert.equal((await post(entry, cookie)).status, 200);
     assert.equal((await get()).entries[today].prompt, "Open sky");
-    assert.deepEqual((await get()).entries[today].tools, ["Camera"]);
+    assert.deepEqual((await get()).entries[today].tools, ["Film"]);
     assert.equal(
       (await post(new URLSearchParams({ action: "logout" }), cookie)).status,
       200,
