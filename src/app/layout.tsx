@@ -3,7 +3,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Header from "@/components/header";
 import { DraftProvider } from "@/components/draft";
 import JournalProvider from "@/components/journal-provider";
@@ -59,11 +59,15 @@ async function Sketchbook({ children }: { children: ReactNode }) {
   );
 }
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: themeScript }}
+        />
       </head>
       <body>
         <Suspense

@@ -31,12 +31,14 @@ export function useJournal() {
 
 class Conflict extends Error {}
 
-async function post<T>(body: FormData): Promise<T> {
-  const response = await fetch("/api/journal", {
+async function post<T>(body: FormData, path = "/api/journal"): Promise<T> {
+  const response = await fetch(path, {
     method: "POST",
     headers: { "x-journal": "1" },
     body,
   });
+  if (path === "/api/login" && response.status === 429)
+    throw new Error("Too many sign-in attempts. Try again in one minute.");
   if (response.status === 409)
     throw new Conflict((await response.json()).error);
   if (!response.ok)
@@ -152,8 +154,7 @@ export default function JournalProvider({
     await update(post<Snapshot>(form));
   }
   async function signIn(form: FormData) {
-    form.set("action", "login");
-    await post(form);
+    await post(form, "/api/login");
     setData((old) => ({
       ...old,
       signedIn: true,

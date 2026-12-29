@@ -30,7 +30,12 @@ export default function Login({
     }
   }
   return (
-    <form className="card m-auto max-w-md" onSubmit={submit}>
+    <form
+      className="card m-auto max-w-md"
+      method="post"
+      action="/api/login"
+      onSubmit={submit}
+    >
       <div>
         <h1 className="text-headline-lg">Sign in to Sketchbook</h1>
         <p className="mt-1.5 text-light-on-surface-variant dark:text-dark-on-surface-variant">

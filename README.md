@@ -33,6 +33,12 @@ Use a separate Supabase project for development to keep test submissions out of 
 
 4. Sign in through Profile using the Auth user's email and password. The app stores the access token in an HTTP-only cookie. Sign in again when it expires. Manage the account through Supabase Authentication. The database checks the owner UUID and active session on every write. Keep database passwords and secret keys out of the app.
 
+### Production security
+
+The Vercel project uses its Hobby firewall rate limit rule for `POST /api/login`. It allows five requests per IP in a fixed 60-second window, then returns HTTP 429. Both successful and unsuccessful attempts count. Uploads, saves and sign-out use `/api/journal` and do not count. The rule lives in Vercel, so recreate it when moving projects. Inspect it with `vercel firewall rules inspect "Limit journal sign-ins"` from the linked checkout.
+
+Next.js renders pages on request so each response gets a fresh script nonce. Keep partial prerendering disabled while using this policy. The browser can send drawings directly to the configured Supabase project's signed staging upload path. If that path changes, update `src/proxy.ts` and test a submission.
+
 ## Journal data
 
 See the [database design](./docs/journal-database-plan.md) for the schema and decisions.
