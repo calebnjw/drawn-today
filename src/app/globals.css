@@ -1,26 +1,81 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@config "../../tailwind.config.js";
+
+@font-face {
+  font-family: "Naturalist";
+  src: url("./fonts/Naturalist-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --font-naturalist: "Naturalist", cursive;
+  --font-sans: "Inter Variable", sans-serif;
+  --font-prompt: var(--font-naturalist);
+  --font-mono: "JetBrains Mono Variable", monospace;
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 2rem;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-lg--letter-spacing: -0.3px;
+  --text-headline-md: 1.25rem;
+  --text-headline-md--line-height: 1.75rem;
+  --text-headline-md--font-weight: 600;
+  --text-headline-md--letter-spacing: -0.2px;
+  --text-prompt-lg: 2.75rem;
+  --text-prompt-lg--line-height: 3.375rem;
+  --text-prompt-mobile: 1.875rem;
+  --text-prompt-mobile--line-height: 2.375rem;
+  --text-prompt-md: 1.75rem;
+  --text-prompt-md--line-height: 2.25rem;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.3125rem;
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 0.875rem;
+  --text-label-sm--font-weight: 500;
+  --text-label-sm--letter-spacing: 0.2px;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --breakpoint-wide: 75rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply flex min-h-dvh flex-col bg-light-surface font-sans text-body-md text-light-on-surface antialiased dark:bg-dark-surface dark:text-dark-on-surface;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-light-primary dark:outline-dark-outline;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  [role="alert"] {
+    @apply text-center text-light-error wrap-anywhere dark:text-dark-error;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .card {
+    @apply flex w-full flex-col gap-4 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-4 sm:p-6 dark:border-dark-outline-variant dark:bg-dark-surface-container-low;
+  }
+  .field {
+    @apply border border-light-outline-variant bg-light-surface-container-lowest placeholder:text-light-outline focus:border-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest dark:placeholder:text-dark-outline dark:focus:border-dark-primary;
+  }
+  .actions {
+    @apply flex w-full flex-col gap-2 sm:flex-row sm:gap-4;
+  }
+  .caption {
+    @apply font-prompt text-prompt-md text-balance wrap-anywhere;
+  }
+  .counter {
+    @apply font-mono text-xs font-medium tabular-nums;
+  }
 }
