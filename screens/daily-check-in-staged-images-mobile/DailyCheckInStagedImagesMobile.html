@@ -1,0 +1,810 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Check-in (Staged Images — Mobile) — Sketchbook</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; } .tools-scroll { scrollbar-width: thin; scrollbar-color: #BEC8CE transparent; } .tools-scroll::-webkit-scrollbar { height: 4px; } .tools-scroll::-webkit-scrollbar-track { background: transparent; } .tools-scroll::-webkit-scrollbar-thumb { background: #BEC8CE; border-radius: 9999px; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- App Bar + Compact Date Navigation -->
+    <header class="w-full px-gutter-md lg:px-gutter-xl py-gutter-sm flex flex-wrap lg:flex-nowrap items-center justify-between gap-y-gutter-sm gap-x-gutter-lg">
+      <div class="order-1 shrink-0 flex items-center gap-gutter-md">
+        <a href="../daily-check-in-mobile/DailyCheckInMobile.html" class="inline-flex items-center gap-gutter-sm font-headline text-headline-md text-light-on-surface hover:text-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="w-8 h-8 overflow-hidden inline-flex items-center justify-center shrink-0">
+            <img src="../../images/logo_calendar_painted_circle.jpg" alt="" aria-hidden="true" class="w-8 h-8 object-contain scale-[1.85] brightness-[1.04] contrast-[1.06] mix-blend-multiply">
+          </span>
+          <span data-design-text-token="headline-md">Drawn Today</span>
+        </a>
+      </div>
+
+      <!-- Compact Mobile Date Navigation: < | 3-Day Strip (7-Day on sm+) | > -->
+      <div class="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:max-w-4xl flex items-stretch justify-between gap-2 sm:gap-gutter-md">
+        <div class="shrink-0 flex items-center gap-1 sm:gap-gutter-xs">
+          <button
+            id="prev-week-btn"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            aria-label="Previous Week"
+            title="Previous Week"
+            class="hidden sm:inline-flex items-center justify-center w-7 sm:w-10 h-11 sm:h-10 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+          >
+            <span class="font-label text-label-sm sm:text-label-md" data-design-text-token="label-md">&lt;&lt;</span>
+          </button>
+          <button
+            id="prev-day-btn"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            aria-label="Previous 3 Days"
+            title="Previous 3 Days"
+            class="inline-flex items-center justify-center w-11 sm:w-10 h-12 sm:h-10 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+          >
+            <span class="font-label text-label-lg sm:text-label-md" data-design-text-token="label-md">&lt;</span>
+          </button>
+        </div>
+
+        <!-- 3-Day Mobile / 7-Day Desktop Strip -->
+        <div id="week-strip" role="tablist" aria-label="Week days" class="flex-1 min-w-0 grid grid-cols-3 sm:grid-cols-7 gap-2 sm:gap-gutter-xs">
+          <button type="button" role="tab" data-date-key="2026-12-11" aria-selected="false" class="day-cell hidden sm:flex w-full h-12 sm:h-10 flex-row items-center justify-center gap-1.5 px-gutter-xs rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="font-label text-label-md sm:text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Mon</span>
+            <span class="day-num w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center bg-light-tertiary-container text-light-on-tertiary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">11</span>
+          </button>
+
+          <button type="button" role="tab" data-date-key="2026-12-12" aria-selected="false" class="day-cell hidden sm:flex w-full h-12 sm:h-10 flex-row items-center justify-center gap-1.5 px-gutter-xs rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="font-label text-label-md sm:text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tue</span>
+            <span class="day-num w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">12</span>
+          </button>
+
+          <button type="button" role="tab" data-date-key="2026-12-13" aria-selected="false" class="day-cell hidden sm:flex w-full h-12 sm:h-10 flex-row items-center justify-center gap-1.5 px-gutter-xs rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="font-label text-label-md sm:text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Wed</span>
+            <span class="day-num w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center bg-light-tertiary-container text-light-on-tertiary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">13</span>
+          </button>
+
+          <button type="button" role="tab" data-date-key="2026-12-14" aria-selected="false" class="day-cell hidden sm:flex w-full h-12 sm:h-10 flex-row items-center justify-center gap-1.5 px-gutter-xs rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="font-label text-label-md sm:text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Thu</span>
+            <span class="day-num w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">14</span>
+          </button>
+
+          <button type="button" role="tab" data-date-key="2026-12-15" aria-selected="false" class="day-cell flex w-full h-12 sm:h-10 flex-row items-center justify-center gap-1.5 px-gutter-xs rounded-lg border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="font-label text-label-md sm:text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Fri</span>
+            <span class="day-num w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center bg-light-tertiary-container text-light-on-tertiary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">15</span>
+          </button>
+
+          <button type="button" role="tab" data-date-key="2026-12-16" aria-selected="true" class="day-cell flex w-full h-12 sm:h-10 flex-row items-center justify-center gap-1.5 px-gutter-xs rounded-lg border-2 border-light-primary bg-light-surface-container-low transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="font-label text-label-md sm:text-label-sm text-light-primary" data-design-text-token="label-sm">Sat</span>
+            <span class="day-num w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">16</span>
+          </button>
+
+          <button type="button" role="tab" data-date-key="2026-12-17" aria-selected="false" aria-disabled="true" disabled class="day-cell flex w-full h-12 sm:h-10 flex-row items-center justify-center gap-1.5 px-gutter-xs rounded-lg border border-light-outline-variant bg-light-surface-container-low opacity-40 cursor-not-allowed transition-colors duration-state-change ease-state-change">
+            <span class="font-label text-label-md sm:text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Sun</span>
+            <span class="day-num w-7 h-7 sm:w-6 sm:h-6 rounded-full inline-flex items-center justify-center font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">17</span>
+          </button>
+        </div>
+
+        <div class="shrink-0 flex items-center gap-1 sm:gap-gutter-xs">
+          <button
+            id="today-jump-btn"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            aria-label="Jump to Today"
+            title="Jump to Today"
+            disabled
+            class="hidden sm:inline-flex items-center justify-center px-gutter-sm h-10 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-light-surface-container-lowest"
+          >
+            <span class="font-label text-label-md" data-design-text-token="label-md">Today</span>
+          </button>
+          <button
+            id="next-day-btn"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            aria-label="Next 3 Days"
+            title="Next 3 Days"
+            disabled
+            class="inline-flex items-center justify-center w-11 sm:w-10 h-12 sm:h-10 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-light-surface-container-lowest"
+          >
+            <span class="font-label text-label-lg sm:text-label-md" data-design-text-token="label-md">&gt;</span>
+          </button>
+          <button
+            id="next-week-btn"
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            aria-label="Next Week"
+            title="Next Week"
+            disabled
+            class="hidden sm:inline-flex items-center justify-center w-7 sm:w-10 h-11 sm:h-10 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-light-surface-container-lowest"
+          >
+            <span class="font-label text-label-sm sm:text-label-md" data-design-text-token="label-md">&gt;&gt;</span>
+          </button>
+        </div>
+      </div>
+
+      <nav aria-label="Primary utility actions" class="order-2 lg:order-3 shrink-0 flex items-center gap-gutter-sm">
+        <button id="today-jump-btn-mobile" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" aria-label="Jump to Today" title="Jump to Today" disabled class="sm:hidden inline-flex items-center justify-center px-gutter-sm h-9 rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-light-surface-container-lowest">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Today</span>
+        </button>
+        <a href="../profile-mobile/ProfileMobile.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Open Profile" title="Profile" class="inline-flex items-center justify-center w-9 h-9 rounded bg-transparent text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">account_circle</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Main Check-in Content -->
+    <main id="checkin-submission-view" class="flex-1 flex flex-col px-gutter-md lg:px-gutter-xl pt-gutter-sm pb-gutter-lg">
+      <form id="checkin-form" class="w-full max-w-5xl mx-auto flex-1 flex flex-col items-center justify-between gap-gutter-md" novalidate>
+        <!-- Daily Prompt / Custom Subject Switcher -->
+        <section aria-label="Drawing Prompt" class="w-full flex-1 flex flex-col items-center justify-center gap-gutter-sm py-gutter-sm">
+          <div id="prompt-display-wrapper" class="w-full flex items-center justify-center text-center transition-opacity duration-surface-enter ease-surface-enter">
+            <h1 id="daily-prompt-text" data-component-id="typography-prompt" data-component-type="typography" data-component-variant="display" data-design-text-token="prompt-lg" class="font-prompt text-[32px] sm:text-[60px] lg:text-[76px] leading-tight tracking-normal text-light-on-surface text-balance">Draw a wintering goldfinch perched on a frost-laced teasel head</h1>
+          </div>
+
+          <div id="custom-prompt-wrapper" class="w-full max-w-xl transition-opacity duration-surface-enter ease-surface-enter" hidden>
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+              <span class="font-label text-label-md text-light-on-surface-variant text-center" data-design-text-token="label-md">What did you draw today?</span>
+              <input id="custom-prompt-input" type="text" placeholder="Write your own drawing subject..." class="w-full px-gutter-md py-gutter-md rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface text-center font-prompt text-prompt-md placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary transition-colors duration-state-change ease-state-change">
+            </label>
+          </div>
+
+          <!-- Checkbox: I drew something different -->
+          <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center gap-gutter-sm cursor-pointer select-none text-light-on-surface">
+            <input id="custom-prompt-checkbox" type="checkbox" name="custom_prompt" value="on" class="w-4 h-4 rounded-sm border-light-outline text-light-primary focus:ring-light-primary focus:ring-offset-0 bg-light-surface-container-lowest cursor-pointer">
+            <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">I drew something different from the prompt</span>
+          </label>
+        </section>
+
+        <!-- Bottom Action Group: Compact Tools + Staged Images + Upload & Submit -->
+        <div class="w-full max-w-2xl flex flex-col items-center gap-gutter-md pb-gutter-xs">
+          <!-- Tools & Mediums Section -->
+          <section aria-label="Select Tools and Mediums" class="w-full flex flex-col items-center">
+            <div id="tool-tags-group" role="group" aria-label="Tools and mediums" class="tools-scroll w-fit max-w-full mx-auto flex flex-nowrap items-center gap-gutter-xs overflow-x-auto pb-1">
+              <button id="add-tool-toggle-btn" data-component-id="chip-assist" data-component-type="chip" data-component-variant="assist" type="button" class="inline-flex items-center justify-center gap-1 px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-low text-light-primary border border-dashed border-light-outline hover:bg-light-surface-container hover:border-light-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer whitespace-nowrap">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">add</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Add tool</span>
+              </button>
+              <input id="add-tool-inline-input" type="text" placeholder="Tool name..." aria-label="New tool or medium name" hidden class="w-32 px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-primary font-label text-label-sm placeholder:text-light-outline focus:outline-none focus:ring-1 focus:ring-light-primary">
+
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="true" class="tool-tag inline-flex items-center justify-center gap-1 px-gutter-sm py-gutter-xs rounded-md bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer whitespace-nowrap">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Graphite Pencil</span>
+              </button>
+
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="true" class="tool-tag inline-flex items-center justify-center gap-1 px-gutter-sm py-gutter-xs rounded-md bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer whitespace-nowrap">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Watercolor</span>
+              </button>
+
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="tool-tag inline-flex items-center justify-center gap-1 px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer whitespace-nowrap">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Ink Pen</span>
+              </button>
+
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="tool-tag inline-flex items-center justify-center gap-1 px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer whitespace-nowrap">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Colored Pencils</span>
+              </button>
+
+              <button data-component-id="chip-filter" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="false" class="tool-tag inline-flex items-center justify-center gap-1 px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer whitespace-nowrap">
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Digital</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Image Upload & Submit Actions -->
+          <section aria-label="Upload and Submit" class="w-full max-w-xl flex flex-col items-center gap-gutter-sm">
+            <input id="image-upload-input" type="file" accept="image/*" multiple class="sr-only">
+
+            <!-- Staged Images Management Panel (pre-populated) -->
+            <div id="upload-staging-panel" class="w-full flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between px-0.5">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Uploaded images</span>
+                  <span id="staged-count-badge" class="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+                </div>
+                <button id="clear-staged-btn" type="button" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-error transition-colors duration-state-change ease-state-change cursor-pointer" data-design-text-token="label-sm">Clear all</button>
+              </div>
+              <div id="upload-preview-list" class="w-full grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm"></div>
+            </div>
+
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm sm:gap-gutter-md">
+              <button id="upload-trigger-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-md rounded bg-light-secondary-container text-light-on-secondary-container border border-light-secondary-container hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <span class="material-symbols-outlined text-headline-sm text-light-on-secondary-container" aria-hidden="true">upload</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Upload Sketchbook Image</span>
+              </button>
+
+              <button id="submit-checkin-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-md rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Submit Check-in</span>
+              </button>
+            </div>
+
+            <p id="upload-requirement-hint" class="font-body text-body-sm text-light-on-surface-variant text-center" data-design-text-token="body-sm" hidden>
+              Upload at least one image to submit today's check-in.
+            </p>
+
+            <div id="checkin-success-banner" class="w-full p-gutter-md rounded-lg border border-light-outline-variant bg-light-tertiary-container text-light-on-tertiary-container flex items-center justify-between gap-gutter-md" hidden>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Today's check-in is saved.</span>
+              <a href="../journal-mobile/JournalMobile.html" class="font-label text-label-md text-light-primary underline hover:text-light-primary-container" data-design-text-token="label-md">View in Journal</a>
+            </div>
+          </section>
+        </div>
+      </form>
+    </main>
+
+    <!-- Journal Day View (shown for past dates, or for today once submitted) -->
+    <main id="journal-day-view" class="flex-1 w-full flex flex-col" hidden>
+      <section aria-label="Date-based Drawing Journal" class="flex-1 w-full p-gutter-md lg:p-section flex flex-col items-center gap-gutter-md">
+        <div class="flex items-center justify-center">
+          <h1 id="active-date-heading" class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">December 13, 2026</h1>
+        </div>
+
+        <div id="journal-entry-stage" class="flex-1 w-full flex flex-col items-center justify-center gap-gutter-md">
+          <figure id="checkin-gallery-figure" class="relative w-full max-w-5xl flex-1 min-h-[260px] sm:min-h-96 rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-low">
+            <img id="checkin-gallery-img" src="../../images/sketch_cozy_corner.jpg" alt="Sketchbook drawing" class="absolute inset-0 w-full h-full object-cover">
+            <button id="prev-slide-btn" type="button" aria-label="Previous image" class="absolute left-gutter-sm top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low inline-flex items-center justify-center cursor-pointer transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">chevron_left</span>
+            </button>
+            <button id="next-slide-btn" type="button" aria-label="Next image" class="absolute right-gutter-sm top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low inline-flex items-center justify-center cursor-pointer transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">chevron_right</span>
+            </button>
+            <div id="slide-counter" class="absolute bottom-gutter-sm right-gutter-sm px-gutter-sm py-gutter-xs rounded-md bg-light-inverse-surface text-light-inverse-on-surface font-mono text-mono-sm tabular-nums">1 / 2</div>
+          </figure>
+
+          <p id="journal-prompt-caption" data-component-id="typography-prompt" data-component-type="typography" data-component-variant="display" data-design-text-token="prompt-md" class="font-prompt text-prompt-md text-light-on-surface text-center text-balance max-w-xl">Draw a cozy corner of your room</p>
+
+          <div id="journal-tools-list" class="flex flex-wrap items-center justify-center gap-gutter-sm"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mouse-following Tooltip -->
+  <div id="mouse-tooltip" role="tooltip" class="fixed z-30 pointer-events-none w-60 p-gutter-md rounded-lg bg-light-inverse-surface text-light-inverse-on-surface border border-light-outline-variant" hidden>
+    <p id="mouse-tooltip-prompt" class="font-prompt text-body-lg text-light-inverse-on-surface text-balance"></p>
+    <p id="mouse-tooltip-tools" class="font-label text-label-sm text-light-inverse-primary mt-gutter-xs" hidden></p>
+  </div>
+
+  <script>
+    (function () {
+      const todayKey = '2026-12-16';
+      const entries = {
+        '2026-12-11': {
+          label: 'December 11, 2026',
+          submitted: true,
+          images: [
+            { src: '../../images/sketch_ceramic_pitcher.jpg', alt: 'Ink pen and wash sketchbook drawing of an heirloom ceramic pitcher with dried eucalyptus' }
+          ],
+          prompt: 'Sketch an heirloom ceramic pitcher with dried eucalyptus',
+          tools: ['Graphite Pencil', 'Ink Pen']
+        },
+        '2026-12-12': {
+          label: 'December 12, 2026',
+          submitted: false,
+          prompt: 'Draw a stack of weathered hardcover books'
+        },
+        '2026-12-13': {
+          label: 'December 13, 2026',
+          submitted: true,
+          images: [
+            { src: '../../images/sketch_cozy_corner.jpg', alt: 'Watercolor and ink sketchbook illustration of a cozy corner of a sunlit room' },
+            { src: '../../images/sketch_ceramic_pitcher.jpg', alt: 'Detail study of the ceramic pitcher on the side table' }
+          ],
+          prompt: 'Draw a cozy corner of your room',
+          tools: ['Watercolor', 'Pen & Ink']
+        },
+        '2026-12-14': {
+          label: 'December 14, 2026',
+          submitted: false,
+          prompt: 'Study of winter branches against a pale sky'
+        },
+        '2026-12-15': {
+          label: 'December 15, 2026',
+          submitted: true,
+          images: [
+            { src: '../../images/sketch_goldfinch_teasel.jpg', alt: 'Graphite pencil and watercolor study of a wintering goldfinch perched on a frost-laced teasel head' }
+          ],
+          prompt: 'Draw a wintering goldfinch perched on a frost-laced teasel head',
+          tools: ['Graphite Pencil', 'Watercolor']
+        },
+        '2026-12-16': {
+          label: 'December 16, 2026',
+          submitted: false,
+          prompt: 'Draw a wintering goldfinch perched on a frost-laced teasel head'
+        },
+        '2026-12-17': {
+          label: 'December 17, 2026',
+          submitted: false,
+          prompt: 'Sketch a pair of worn leather boots'
+        }
+      };
+
+      const keys = Object.keys(entries);
+      let activeKey = todayKey;
+      let slideIndex = 0;
+
+      const checkinView = document.getElementById('checkin-submission-view');
+      const journalView = document.getElementById('journal-day-view');
+      const dayButtons = document.querySelectorAll('.day-cell');
+      const dateHeading = document.getElementById('active-date-heading');
+      const galleryFigure = document.getElementById('checkin-gallery-figure');
+      const galleryImg = document.getElementById('checkin-gallery-img');
+      const prevSlideBtn = document.getElementById('prev-slide-btn');
+      const nextSlideBtn = document.getElementById('next-slide-btn');
+      const slideCounter = document.getElementById('slide-counter');
+      const promptCaption = document.getElementById('journal-prompt-caption');
+      const toolsList = document.getElementById('journal-tools-list');
+      const prevDayBtn = document.getElementById('prev-day-btn');
+      const nextDayBtn = document.getElementById('next-day-btn');
+      const prevWeekBtn = document.getElementById('prev-week-btn');
+      const nextWeekBtn = document.getElementById('next-week-btn');
+      const todayJumpBtn = document.getElementById('today-jump-btn');
+      const todayJumpMobileBtn = document.getElementById('today-jump-btn-mobile');
+      const mouseTooltip = document.getElementById('mouse-tooltip');
+      const mouseTooltipPrompt = document.getElementById('mouse-tooltip-prompt');
+      const mouseTooltipTools = document.getElementById('mouse-tooltip-tools');
+
+      const checkbox = document.getElementById('custom-prompt-checkbox');
+      const promptDisplay = document.getElementById('prompt-display-wrapper');
+      const dailyPromptText = document.getElementById('daily-prompt-text');
+      const customWrapper = document.getElementById('custom-prompt-wrapper');
+      const customInput = document.getElementById('custom-prompt-input');
+      const toolTagsGroup = document.getElementById('tool-tags-group');
+      const addToolToggleBtn = document.getElementById('add-tool-toggle-btn');
+      const addToolInlineInput = document.getElementById('add-tool-inline-input');
+      const uploadTrigger = document.getElementById('upload-trigger-btn');
+      const uploadInput = document.getElementById('image-upload-input');
+      const stagingPanel = document.getElementById('upload-staging-panel');
+      const stagedCountBadge = document.getElementById('staged-count-badge');
+      const clearStagedBtn = document.getElementById('clear-staged-btn');
+      const previewList = document.getElementById('upload-preview-list');
+      const submitBtn = document.getElementById('submit-checkin-btn');
+      const uploadHint = document.getElementById('upload-requirement-hint');
+      const successBanner = document.getElementById('checkin-success-banner');
+      const form = document.getElementById('checkin-form');
+
+      let uploadedFiles = [
+        { name: 'goldfinch-study.jpg', url: '../../images/sketch_goldfinch_teasel.jpg' },
+        { name: 'teasel-detail.jpg', url: '../../images/sketch_ceramic_pitcher.jpg' }
+      ];
+
+      function renderSlide(data) {
+        if (!data.submitted || !data.images || data.images.length === 0) return;
+        const total = data.images.length;
+        if (slideIndex >= total) slideIndex = 0;
+        if (slideIndex < 0) slideIndex = total - 1;
+        const current = data.images[slideIndex];
+        galleryImg.src = current.src;
+        galleryImg.alt = current.alt;
+        prevSlideBtn.hidden = total <= 1;
+        nextSlideBtn.hidden = total <= 1;
+        slideCounter.hidden = total <= 1;
+        slideCounter.textContent = (slideIndex + 1) + ' / ' + total;
+      }
+
+      let mobileWindowStart = 4;
+
+      function renderMobileWindow() {
+        dayButtons.forEach(function (btn, idx) {
+          const inWindow = idx >= mobileWindowStart && idx < mobileWindowStart + 3;
+          if (inWindow) {
+            btn.classList.remove('hidden');
+            btn.classList.add('flex');
+          } else {
+            btn.classList.remove('flex');
+            btn.classList.add('hidden', 'sm:flex');
+          }
+        });
+      }
+
+      function updateNavButtons() {
+        if (window.innerWidth < 640) {
+          prevDayBtn.disabled = mobileWindowStart <= 0;
+          nextDayBtn.disabled = mobileWindowStart + 3 >= keys.length || keys[mobileWindowStart + 3] > todayKey;
+        } else {
+          const idx = keys.indexOf(activeKey);
+          prevDayBtn.disabled = idx <= 0;
+          nextDayBtn.disabled = idx < 0 || idx >= keys.length - 1 || keys[idx + 1] > todayKey;
+        }
+        const idx = keys.indexOf(activeKey);
+        prevWeekBtn.disabled = idx <= 0;
+        nextWeekBtn.disabled = activeKey >= todayKey;
+        if (todayJumpBtn) todayJumpBtn.disabled = activeKey === todayKey;
+        if (todayJumpMobileBtn) todayJumpMobileBtn.disabled = activeKey === todayKey;
+      }
+
+      function renderDay(key) {
+        if (key > todayKey) return;
+        activeKey = key;
+        slideIndex = 0;
+        const data = entries[key];
+        if (!data) return;
+
+        dayButtons.forEach(function (btn) {
+          const btnKey = btn.getAttribute('data-date-key');
+          if (btnKey > todayKey) return;
+          const isSelected = btnKey === key;
+          btn.setAttribute('aria-selected', String(isSelected));
+          const dayLabel = btn.querySelector('span:first-child');
+          if (isSelected) {
+            btn.classList.remove('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'hover:bg-light-surface-container-low');
+            btn.classList.add('border-2', 'border-light-primary', 'bg-light-surface-container-low');
+            if (dayLabel) {
+              dayLabel.classList.remove('text-light-on-surface-variant');
+              dayLabel.classList.add('text-light-primary');
+            }
+          } else {
+            btn.classList.remove('border-2', 'border-light-primary', 'bg-light-surface-container-low');
+            btn.classList.add('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'hover:bg-light-surface-container-low');
+            if (dayLabel) {
+              dayLabel.classList.remove('text-light-primary');
+              dayLabel.classList.add('text-light-on-surface-variant');
+            }
+          }
+        });
+
+        updateNavButtons();
+
+        if (key === todayKey && !data.submitted) {
+          checkinView.hidden = false;
+          journalView.hidden = true;
+          return;
+        }
+
+        checkinView.hidden = true;
+        journalView.hidden = false;
+        dateHeading.textContent = data.label;
+        promptCaption.textContent = data.prompt;
+
+        if (data.submitted) {
+          galleryFigure.hidden = false;
+          renderSlide(data);
+          toolsList.hidden = false;
+          toolsList.innerHTML = '';
+          (data.tools || []).forEach(function (tool) {
+            const chip = document.createElement('span');
+            chip.setAttribute('data-component-id', 'chip-action');
+            chip.setAttribute('data-component-type', 'chip');
+            chip.setAttribute('data-component-variant', 'action');
+            chip.className = 'inline-flex items-center px-gutter-md py-gutter-xs rounded-md bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant';
+            const inner = document.createElement('span');
+            inner.className = 'font-label text-label-md';
+            inner.setAttribute('data-design-text-token', 'label-md');
+            inner.textContent = tool;
+            chip.appendChild(inner);
+            toolsList.appendChild(chip);
+          });
+        } else {
+          galleryFigure.hidden = true;
+          toolsList.hidden = true;
+        }
+      }
+
+      updateNavButtons();
+
+      prevSlideBtn.addEventListener('click', function () {
+        slideIndex -= 1;
+        renderSlide(entries[activeKey]);
+      });
+
+      nextSlideBtn.addEventListener('click', function () {
+        slideIndex += 1;
+        renderSlide(entries[activeKey]);
+      });
+
+      dayButtons.forEach(function (btn) {
+        const key = btn.getAttribute('data-date-key');
+        btn.addEventListener('click', function () {
+          if (btn.disabled || key > todayKey) return;
+          renderDay(key);
+        });
+        btn.addEventListener('mouseenter', function () {
+          if (btn.disabled || key > todayKey) return;
+          const data = entries[key];
+          if (!data) return;
+          mouseTooltipPrompt.textContent = data.prompt;
+          if (data.submitted && data.tools && data.tools.length > 0) {
+            mouseTooltipTools.textContent = data.tools.join(' · ');
+            mouseTooltipTools.hidden = false;
+          } else {
+            mouseTooltipTools.hidden = true;
+          }
+          mouseTooltip.hidden = false;
+        });
+        btn.addEventListener('mousemove', function (e) {
+          mouseTooltip.style.left = (e.clientX + 14) + 'px';
+          mouseTooltip.style.top = (e.clientY + 14) + 'px';
+        });
+        btn.addEventListener('mouseleave', function () {
+          mouseTooltip.hidden = true;
+        });
+      });
+
+      prevDayBtn.addEventListener('click', function () {
+        if (window.innerWidth < 640) {
+          mobileWindowStart = Math.max(0, mobileWindowStart - 3);
+          renderMobileWindow();
+          updateNavButtons();
+          return;
+        }
+        const idx = keys.indexOf(activeKey);
+        if (idx > 0) renderDay(keys[idx - 1]);
+      });
+
+      nextDayBtn.addEventListener('click', function () {
+        if (window.innerWidth < 640) {
+          mobileWindowStart = Math.min(keys.length - 3, mobileWindowStart + 3);
+          renderMobileWindow();
+          updateNavButtons();
+          return;
+        }
+        const idx = keys.indexOf(activeKey);
+        if (idx < keys.length - 1 && keys[idx + 1] <= todayKey) renderDay(keys[idx + 1]);
+      });
+
+      prevWeekBtn.addEventListener('click', function () {
+        renderDay(keys[0]);
+      });
+
+      nextWeekBtn.addEventListener('click', function () {
+        renderDay(todayKey);
+      });
+
+      function jumpToToday() {
+        if (window.innerWidth < 640) {
+          mobileWindowStart = keys.length - 3;
+          renderMobileWindow();
+        }
+        renderDay(todayKey);
+      }
+
+      if (todayJumpBtn) {
+        todayJumpBtn.addEventListener('click', jumpToToday);
+      }
+
+      if (todayJumpMobileBtn) {
+        todayJumpMobileBtn.addEventListener('click', jumpToToday);
+      }
+
+      checkbox.addEventListener('change', function () {
+        if (checkbox.checked) {
+          promptDisplay.classList.add('opacity-0');
+          setTimeout(function () {
+            promptDisplay.hidden = true;
+            customWrapper.hidden = false;
+            customWrapper.classList.remove('opacity-0');
+            customInput.focus();
+          }, 150);
+        } else {
+          customWrapper.classList.add('opacity-0');
+          setTimeout(function () {
+            customWrapper.hidden = true;
+            promptDisplay.hidden = false;
+            promptDisplay.classList.remove('opacity-0');
+          }, 150);
+        }
+      });
+
+      function bindToolTag(tag) {
+        tag.addEventListener('click', function () {
+          const isPressed = tag.getAttribute('aria-pressed') === 'true';
+          const nextState = !isPressed;
+          tag.setAttribute('aria-pressed', String(nextState));
+          if (nextState) {
+            tag.classList.remove('bg-light-surface-container-lowest', 'text-light-on-surface', 'border-light-outline-variant', 'hover:bg-light-surface-container-low');
+            tag.classList.add('bg-light-primary', 'text-light-on-primary', 'border-light-primary', 'hover:bg-light-primary-container');
+          } else {
+            tag.classList.remove('bg-light-primary', 'text-light-on-primary', 'border-light-primary', 'hover:bg-light-primary-container');
+            tag.classList.add('bg-light-surface-container-lowest', 'text-light-on-surface', 'border-light-outline-variant', 'hover:bg-light-surface-container-low');
+          }
+        });
+      }
+
+      document.querySelectorAll('.tool-tag').forEach(bindToolTag);
+
+      function closeInlineToolInput(commit) {
+        const name = addToolInlineInput.value.trim();
+        if (commit && name) {
+          const btn = document.createElement('button');
+          btn.setAttribute('data-component-id', 'chip-filter');
+          btn.setAttribute('data-component-type', 'chip');
+          btn.setAttribute('data-component-variant', 'filter');
+          btn.type = 'button';
+          btn.setAttribute('aria-pressed', 'true');
+          btn.className = 'tool-tag inline-flex items-center justify-center gap-1 px-gutter-sm py-gutter-xs rounded-md bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer whitespace-nowrap';
+          const span = document.createElement('span');
+          span.className = 'font-label text-label-sm';
+          span.setAttribute('data-design-text-token', 'label-sm');
+          span.textContent = name;
+          btn.appendChild(span);
+          bindToolTag(btn);
+          toolTagsGroup.appendChild(btn);
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        }
+        addToolInlineInput.value = '';
+        addToolInlineInput.hidden = true;
+        addToolToggleBtn.hidden = false;
+      }
+
+      addToolToggleBtn.addEventListener('click', function () {
+        addToolToggleBtn.hidden = true;
+        addToolInlineInput.hidden = false;
+        addToolInlineInput.focus();
+      });
+
+      addToolInlineInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          closeInlineToolInput(true);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeInlineToolInput(false);
+        }
+      });
+
+      addToolInlineInput.addEventListener('blur', function () {
+        closeInlineToolInput(true);
+      });
+
+      function updateSubmitState() {
+        const hasImages = uploadedFiles.length > 0;
+        submitBtn.disabled = !hasImages;
+        uploadHint.hidden = hasImages;
+      }
+
+      function renderPreviews() {
+        previewList.innerHTML = '';
+        stagedCountBadge.textContent = String(uploadedFiles.length);
+        if (uploadedFiles.length === 0) {
+          stagingPanel.hidden = true;
+          updateSubmitState();
+          return;
+        }
+        stagingPanel.hidden = false;
+        uploadedFiles.forEach(function (item, idx) {
+          const card = document.createElement('div');
+          card.className = 'rounded-lg overflow-hidden border border-light-outline-variant bg-light-surface-container-lowest flex flex-col';
+
+          const mediaWrap = document.createElement('div');
+          mediaWrap.className = 'relative aspect-[4/3] bg-light-surface-container-low overflow-hidden';
+
+          const thumb = document.createElement('img');
+          thumb.src = item.url;
+          thumb.alt = item.name;
+          thumb.className = 'w-full h-full object-cover';
+          mediaWrap.appendChild(thumb);
+
+          if (idx === 0) {
+            const coverBadge = document.createElement('span');
+            coverBadge.className = 'absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm';
+            coverBadge.setAttribute('data-design-text-token', 'label-sm');
+            coverBadge.textContent = 'Cover';
+            mediaWrap.appendChild(coverBadge);
+          }
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.setAttribute('aria-label', 'Remove ' + item.name);
+          removeBtn.className = 'absolute top-1.5 right-1.5 inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface border border-light-outline-variant hover:bg-light-error hover:text-light-on-error hover:border-light-error transition-colors duration-state-change ease-state-change cursor-pointer';
+          removeBtn.innerHTML = '<span class="material-symbols-outlined text-label-md" aria-hidden="true">close</span>';
+          removeBtn.addEventListener('click', function () {
+            uploadedFiles.splice(idx, 1);
+            renderPreviews();
+          });
+          mediaWrap.appendChild(removeBtn);
+
+          const footer = document.createElement('div');
+          footer.className = 'px-gutter-xs py-1 border-t border-light-outline-variant flex items-center justify-between gap-1';
+
+          const label = document.createElement('span');
+          label.className = 'font-body text-body-sm text-light-on-surface truncate flex-1';
+          label.textContent = item.name;
+          footer.appendChild(label);
+
+          if (uploadedFiles.length > 1) {
+            const controls = document.createElement('div');
+            controls.className = 'shrink-0 flex items-center gap-0.5';
+
+            const moveLeftBtn = document.createElement('button');
+            moveLeftBtn.type = 'button';
+            moveLeftBtn.setAttribute('aria-label', 'Move ' + item.name + ' left');
+            moveLeftBtn.disabled = idx === 0;
+            moveLeftBtn.className = 'inline-flex items-center justify-center w-5 h-5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer';
+            moveLeftBtn.innerHTML = '<span class="material-symbols-outlined text-label-md" aria-hidden="true">chevron_left</span>';
+            moveLeftBtn.addEventListener('click', function () {
+              if (idx <= 0) return;
+              const tmp = uploadedFiles[idx - 1];
+              uploadedFiles[idx - 1] = uploadedFiles[idx];
+              uploadedFiles[idx] = tmp;
+              renderPreviews();
+            });
+
+            const moveRightBtn = document.createElement('button');
+            moveRightBtn.type = 'button';
+            moveRightBtn.setAttribute('aria-label', 'Move ' + item.name + ' right');
+            moveRightBtn.disabled = idx === uploadedFiles.length - 1;
+            moveRightBtn.className = 'inline-flex items-center justify-center w-5 h-5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer';
+            moveRightBtn.innerHTML = '<span class="material-symbols-outlined text-label-md" aria-hidden="true">chevron_right</span>';
+            moveRightBtn.addEventListener('click', function () {
+              if (idx >= uploadedFiles.length - 1) return;
+              const tmp = uploadedFiles[idx + 1];
+              uploadedFiles[idx + 1] = uploadedFiles[idx];
+              uploadedFiles[idx] = tmp;
+              renderPreviews();
+            });
+
+            controls.appendChild(moveLeftBtn);
+            controls.appendChild(moveRightBtn);
+            footer.appendChild(controls);
+          }
+
+          card.appendChild(mediaWrap);
+          card.appendChild(footer);
+          previewList.appendChild(card);
+        });
+        updateSubmitState();
+      }
+
+      renderPreviews();
+
+      clearStagedBtn.addEventListener('click', function () {
+        uploadedFiles = [];
+        renderPreviews();
+      });
+
+      uploadTrigger.addEventListener('click', function () {
+        uploadInput.click();
+      });
+
+      uploadInput.addEventListener('change', function (e) {
+        const files = Array.from(e.target.files || []);
+        files.forEach(function (file) {
+          const url = URL.createObjectURL(file);
+          uploadedFiles.push({ name: file.name, url: url });
+        });
+        renderPreviews();
+        uploadInput.value = '';
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (uploadedFiles.length === 0) return;
+
+        const chosenPrompt = (checkbox.checked && customInput.value.trim())
+          ? customInput.value.trim()
+          : dailyPromptText.textContent.trim();
+
+        const selectedTools = [];
+        document.querySelectorAll('.tool-tag[aria-pressed="true"]').forEach(function (tag) {
+          selectedTools.push(tag.textContent.trim());
+        });
+
+        entries[todayKey] = {
+          label: entries[todayKey].label,
+          submitted: true,
+          images: uploadedFiles.map(function (item) {
+            return { src: item.url, alt: item.name };
+          }),
+          prompt: chosenPrompt,
+          tools: selectedTools
+        };
+
+        const todayBtn = document.querySelector('.day-cell[data-date-key="' + todayKey + '"] .day-num');
+        if (todayBtn) {
+          todayBtn.classList.remove('text-light-on-surface');
+          todayBtn.classList.add('bg-light-tertiary-container', 'text-light-on-tertiary-container');
+        }
+
+        successBanner.hidden = true;
+        renderDay(todayKey);
+      });
+    })();
+  </script>
+</body></html>

@@ -1,0 +1,449 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile (Mobile) — Sketchbook</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <!-- App Bar -->
+    <header class="w-full px-gutter-md lg:px-gutter-xl py-gutter-sm min-h-14 flex items-center justify-between">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../daily-check-in-mobile/DailyCheckInMobile.html" class="inline-flex items-center gap-gutter-sm font-headline text-headline-md text-light-on-surface hover:text-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="w-8 h-8 overflow-hidden inline-flex items-center justify-center shrink-0">
+            <img src="../../images/logo_calendar_painted_circle.jpg" alt="" aria-hidden="true" class="w-8 h-8 object-contain scale-[1.85] brightness-[1.04] contrast-[1.06] mix-blend-multiply">
+          </span>
+          <span data-design-text-token="headline-md">Drawn Today</span>
+        </a>
+      </div>
+      <nav aria-label="Primary utility actions" class="flex items-center gap-gutter-sm">
+        <a href="ProfileMobile.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Profile and Submissions" title="Profile" aria-current="page" class="inline-flex items-center justify-center w-9 h-9 rounded bg-transparent text-light-primary hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">account_circle</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- Main Profile & Auth Container -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-gutter-md lg:px-gutter-xl py-gutter-md sm:py-gutter-xl flex flex-col gap-gutter-lg sm:gap-gutter-xl">
+
+      <!-- Authentication Gate (shown when signed out) -->
+      <section id="auth-gate" aria-label="Sign in to manage submissions" class="w-full max-w-md mx-auto my-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg" hidden>
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="auth-heading" class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Sign in to Sketchbook</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">Sign in to edit your past drawing prompts, tools, and uploaded sketchbook pages.</p>
+        </div>
+
+        <div role="tablist" aria-label="Authentication mode" class="grid grid-cols-2 gap-gutter-xs p-gutter-xs rounded-md bg-light-surface-container-low border border-light-outline-variant">
+          <button id="tab-signin" type="button" role="tab" aria-selected="true" class="py-gutter-sm px-gutter-md rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md cursor-pointer transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Sign in</span>
+          </button>
+          <button id="tab-signup" type="button" role="tab" aria-selected="false" class="py-gutter-sm px-gutter-md rounded bg-transparent text-light-on-surface-variant border border-transparent hover:text-light-on-surface font-label text-label-md cursor-pointer transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-md">Create account</span>
+          </button>
+        </div>
+
+        <form id="auth-form" class="flex flex-col gap-gutter-md" novalidate>
+          <div id="auth-name-field" class="flex flex-col gap-gutter-xs" hidden>
+            <label for="auth-name" class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Artist name</label>
+            <input id="auth-name" type="text" value="Maya Lin" placeholder="Your name" class="w-full px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="auth-email" class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Email address</label>
+            <input id="auth-email" type="email" value="maya.lin@sketchbook.studio" required placeholder="you@example.com" class="w-full px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <label for="auth-password" class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Password</label>
+              <button type="button" id="forgot-password-btn" class="font-label text-label-sm text-light-primary hover:underline cursor-pointer">
+                <span data-design-text-token="label-sm">Forgot password?</span>
+              </button>
+            </div>
+            <div class="relative flex items-center">
+              <input id="auth-password" type="password" value="sketchbook2026" required class="w-full pl-gutter-md pr-10 py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <button type="button" id="toggle-password-btn" aria-label="Show password" class="absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:text-light-on-surface cursor-pointer">
+                <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <p id="auth-feedback" class="font-body text-body-sm text-light-primary" hidden></p>
+
+          <button id="auth-submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span id="auth-submit-label" class="font-label text-label-lg" data-design-text-token="label-lg">Sign in</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Authenticated Profile & Submissions Workspace -->
+      <div id="submissions-workspace" class="flex flex-col gap-gutter-lg sm:gap-gutter-xl">
+
+        <!-- Top Action Buttons -->
+        <section aria-label="Account actions" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm sm:gap-gutter-md">
+          <a href="../daily-check-in-mobile/DailyCheckInMobile.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm sm:py-gutter-md rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">arrow_back</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Return to Daily Check-in</span>
+          </a>
+          <button id="sign-out-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm sm:py-gutter-md rounded-lg bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">logout</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sign out</span>
+          </button>
+        </section>
+
+        <!-- Submissions Header -->
+        <section aria-label="Manage past drawing submissions" class="flex flex-col gap-gutter-md sm:gap-gutter-lg">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-xs sm:gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Submissions</h2>
+              <span id="submission-count-badge" class="px-gutter-sm py-gutter-xs rounded-md bg-light-tertiary-container text-light-on-tertiary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">3 entries</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Edit prompts, tools, or uploaded images for past submissions.</p>
+          </div>
+
+          <!-- Submissions List -->
+          <div id="submissions-list" class="flex flex-col gap-gutter-md sm:gap-gutter-lg"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <input id="submission-image-picker" type="file" accept="image/*" multiple class="sr-only">
+
+  <script>
+    (function () {
+      var AVAILABLE_TOOLS = [
+        'Graphite Pencil',
+        'Watercolor',
+        'Ink Pen',
+        'Colored Pencils',
+        'Digital'
+      ];
+
+      var submissions = [
+        {
+          id: '2026-12-15',
+          dateLabel: 'December 15, 2026',
+          prompt: 'Ink study of a stoneware pitcher',
+          tools: ['Ink Pen', 'Graphite Pencil'],
+          images: [
+            { src: '../../images/sketch_ceramic_pitcher.jpg', alt: 'Ink study of a stoneware pitcher' }
+          ],
+          editing: true
+        },
+        {
+          id: '2026-12-13',
+          dateLabel: 'December 13, 2026',
+          prompt: 'Draw a cozy corner of your room',
+          tools: ['Watercolor', 'Ink Pen'],
+          images: [
+            { src: '../../images/sketch_cozy_corner.jpg', alt: 'Watercolor sketch of a cozy reading corner' },
+            { src: '../../images/sketch_goldfinch_teasel.jpg', alt: 'Detail study of botanicals' }
+          ],
+          editing: false
+        },
+        {
+          id: '2026-12-11',
+          dateLabel: 'December 11, 2026',
+          prompt: 'Goldfinch on winter teasel',
+          tools: ['Colored Pencils', 'Graphite Pencil'],
+          images: [
+            { src: '../../images/sketch_goldfinch_teasel.jpg', alt: 'Colored pencil study of a goldfinch on winter teasel' }
+          ],
+          editing: false
+        }
+      ];
+
+      var authGate = document.getElementById('auth-gate');
+      var workspace = document.getElementById('submissions-workspace');
+      var signOutBtn = document.getElementById('sign-out-btn');
+      var authForm = document.getElementById('auth-form');
+      var tabSignIn = document.getElementById('tab-signin');
+      var tabSignUp = document.getElementById('tab-signup');
+      var authNameField = document.getElementById('auth-name-field');
+      var authHeading = document.getElementById('auth-heading');
+      var authSubmitLabel = document.getElementById('auth-submit-label');
+      var authEmail = document.getElementById('auth-email');
+      var authPassword = document.getElementById('auth-password');
+      var togglePasswordBtn = document.getElementById('toggle-password-btn');
+      var forgotPasswordBtn = document.getElementById('forgot-password-btn');
+      var authFeedback = document.getElementById('auth-feedback');
+      var submissionsList = document.getElementById('submissions-list');
+      var countBadge = document.getElementById('submission-count-badge');
+      var imagePicker = document.getElementById('submission-image-picker');
+
+      var activeUploadTargetId = null;
+
+      function setAuthMode(mode) {
+        var isSignUp = mode === 'signup';
+        tabSignIn.setAttribute('aria-selected', String(!isSignUp));
+        tabSignUp.setAttribute('aria-selected', String(isSignUp));
+
+        if (isSignUp) {
+          tabSignUp.className = 'py-gutter-sm px-gutter-md rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md cursor-pointer transition-colors duration-state-change ease-state-change';
+          tabSignIn.className = 'py-gutter-sm px-gutter-md rounded bg-transparent text-light-on-surface-variant border border-transparent hover:text-light-on-surface font-label text-label-md cursor-pointer transition-colors duration-state-change ease-state-change';
+          authNameField.hidden = false;
+          authHeading.textContent = 'Create your Sketchbook account';
+          authSubmitLabel.textContent = 'Create account';
+        } else {
+          tabSignIn.className = 'py-gutter-sm px-gutter-md rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md cursor-pointer transition-colors duration-state-change ease-state-change';
+          tabSignUp.className = 'py-gutter-sm px-gutter-md rounded bg-transparent text-light-on-surface-variant border border-transparent hover:text-light-on-surface font-label text-label-md cursor-pointer transition-colors duration-state-change ease-state-change';
+          authNameField.hidden = true;
+          authHeading.textContent = 'Sign in to Sketchbook';
+          authSubmitLabel.textContent = 'Sign in';
+        }
+        authFeedback.hidden = true;
+      }
+
+      tabSignIn.addEventListener('click', function () { setAuthMode('signin'); });
+      tabSignUp.addEventListener('click', function () { setAuthMode('signup'); });
+
+      togglePasswordBtn.addEventListener('click', function () {
+        var isPassword = authPassword.type === 'password';
+        authPassword.type = isPassword ? 'text' : 'password';
+        togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        togglePasswordBtn.querySelector('.material-symbols-outlined').textContent = isPassword ? 'visibility_off' : 'visibility';
+      });
+
+      forgotPasswordBtn.addEventListener('click', function () {
+        authFeedback.textContent = 'Password reset instructions sent to ' + (authEmail.value.trim() || 'your email') + '.';
+        authFeedback.hidden = false;
+      });
+
+      signOutBtn.addEventListener('click', function () {
+        workspace.hidden = true;
+        authGate.hidden = false;
+      });
+
+      authForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        authGate.hidden = true;
+        workspace.hidden = false;
+      });
+
+      function escapeHtml(text) {
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function renderSubmissions() {
+        countBadge.textContent = submissions.length + (submissions.length === 1 ? ' entry' : ' entries');
+        submissionsList.innerHTML = '';
+
+        submissions.forEach(function (sub) {
+          var card = document.createElement('article');
+          card.className = 'bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md sm:p-gutter-lg flex flex-col gap-gutter-md sm:gap-gutter-lg';
+          card.setAttribute('data-submission-id', sub.id);
+
+          if (!sub.editing) {
+            var thumbsHtml = sub.images.map(function (img) {
+              return '<div class="aspect-[4/3] rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">' +
+                '<img src="' + escapeHtml(img.src) + '" alt="' + escapeHtml(img.alt) + '" class="w-full h-full object-cover">' +
+              '</div>';
+            }).join('');
+
+            var toolsHtml = sub.tools.map(function (tool) {
+              return '<span class="px-gutter-sm py-gutter-xs rounded-md bg-light-surface-container-low text-light-on-surface border border-light-outline-variant font-label text-label-sm sm:text-label-md" data-design-text-token="label-md">' + escapeHtml(tool) + '</span>';
+            }).join('');
+
+            card.innerHTML =
+              '<div class="flex flex-wrap items-center justify-between gap-gutter-sm">' +
+                '<span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">' + escapeHtml(sub.dateLabel) + '</span>' +
+                '<button type="button" data-action="edit" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm sm:px-gutter-md py-gutter-xs rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low hover:border-light-outline transition-colors duration-state-change ease-state-change cursor-pointer">' +
+                  '<span class="material-symbols-outlined text-label-lg" aria-hidden="true">edit</span>' +
+                  '<span class="font-label text-label-sm sm:text-label-md" data-design-text-token="label-md">Edit</span>' +
+                '</button>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md sm:gap-gutter-lg items-start">' +
+                '<div class="md:col-span-5 grid grid-cols-2 gap-gutter-sm">' + thumbsHtml + '</div>' +
+                '<div class="md:col-span-7 flex flex-col gap-gutter-sm sm:gap-gutter-md">' +
+                  '<h3 class="font-prompt text-prompt-md text-light-on-surface" data-design-text-token="prompt-md">' + escapeHtml(sub.prompt) + '</h3>' +
+                  '<div class="flex flex-wrap items-center gap-gutter-xs sm:gap-gutter-sm">' + toolsHtml + '</div>' +
+                '</div>' +
+              '</div>';
+
+            card.querySelector('[data-action="edit"]').addEventListener('click', function () {
+              sub.editing = true;
+              renderSubmissions();
+            });
+          } else {
+            var allTools = AVAILABLE_TOOLS.slice();
+            sub.tools.forEach(function (t) {
+              if (allTools.indexOf(t) === -1) allTools.push(t);
+            });
+
+            var editImagesHtml = sub.images.map(function (img, idx) {
+              return '<div class="relative aspect-[4/3] rounded-md overflow-hidden border border-light-outline-variant bg-light-surface-container-low">' +
+                '<img src="' + escapeHtml(img.src) + '" alt="' + escapeHtml(img.alt) + '" class="w-full h-full object-cover">' +
+                '<button type="button" data-action="remove-image" data-image-index="' + idx + '" aria-label="Remove image" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-light-inverse-surface text-light-inverse-on-surface inline-flex items-center justify-center hover:opacity-90 cursor-pointer">' +
+                  '<span class="material-symbols-outlined text-label-md" aria-hidden="true">close</span>' +
+                '</button>' +
+              '</div>';
+            }).join('');
+
+            var editToolsHtml = allTools.map(function (tool) {
+              var active = sub.tools.indexOf(tool) !== -1;
+              var cls = active
+                ? 'px-gutter-sm sm:px-gutter-md py-gutter-xs sm:py-gutter-sm rounded-md bg-light-primary text-light-on-primary border border-light-primary font-label text-label-sm sm:text-label-md cursor-pointer transition-colors duration-state-change ease-state-change'
+                : 'px-gutter-sm sm:px-gutter-md py-gutter-xs sm:py-gutter-sm rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-sm sm:text-label-md cursor-pointer transition-colors duration-state-change ease-state-change';
+              return '<button type="button" data-action="toggle-tool" data-tool="' + escapeHtml(tool) + '" aria-pressed="' + active + '" class="' + cls + '">' +
+                '<span data-design-text-token="label-md">' + escapeHtml(tool) + '</span>' +
+              '</button>';
+            }).join('');
+
+            card.innerHTML =
+              '<div class="flex flex-wrap items-center justify-between gap-gutter-sm">' +
+                '<div class="flex items-center gap-gutter-sm">' +
+                  '<span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">' + escapeHtml(sub.dateLabel) + '</span>' +
+                  '<span class="px-gutter-sm py-gutter-xs rounded-md bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">Editing</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-gutter-xs sm:gap-gutter-sm">' +
+                  '<button type="button" data-action="cancel" class="inline-flex items-center justify-center px-gutter-sm sm:px-gutter-md py-gutter-xs rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-label-sm sm:text-label-md transition-colors duration-state-change ease-state-change cursor-pointer">' +
+                    '<span data-design-text-token="label-md">Cancel</span>' +
+                  '</button>' +
+                  '<button type="button" data-action="save" class="inline-flex items-center justify-center px-gutter-sm sm:px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container font-label text-label-sm sm:text-label-md transition-colors duration-state-change ease-state-change cursor-pointer">' +
+                    '<span data-design-text-token="label-md">Save Changes</span>' +
+                  '</button>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md sm:gap-gutter-lg items-start">' +
+                '<!-- Edit Uploaded Images -->' +
+                '<div class="md:col-span-5 flex flex-col gap-gutter-sm">' +
+                  '<span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Uploaded images</span>' +
+                  '<div class="grid grid-cols-2 gap-gutter-sm">' + editImagesHtml + '</div>' +
+                  '<button type="button" data-action="upload-image" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-secondary-container hover:brightness-95 transition-colors duration-state-change ease-state-change cursor-pointer">' +
+                    '<span class="material-symbols-outlined text-headline-sm text-light-on-secondary-container" aria-hidden="true">upload</span>' +
+                    '<span class="font-label text-label-md" data-design-text-token="label-md">Add Sketchbook Image</span>' +
+                  '</button>' +
+                '</div>' +
+
+                '<!-- Edit Prompt & Tools -->' +
+                '<div class="md:col-span-7 flex flex-col gap-gutter-md">' +
+                  '<label class="flex flex-col gap-gutter-xs">' +
+                    '<span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Prompt used</span>' +
+                    '<input type="text" data-field="prompt" value="' + escapeHtml(sub.prompt) + '" class="w-full px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-prompt text-prompt-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">' +
+                  '</label>' +
+
+                  '<div class="flex flex-col gap-gutter-xs">' +
+                    '<span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Tools &amp; mediums</span>' +
+                    '<div class="flex flex-wrap items-center gap-gutter-xs sm:gap-gutter-sm">' +
+                      '<button type="button" data-action="open-add-tool" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm sm:px-gutter-md py-gutter-xs sm:py-gutter-sm rounded-md bg-light-surface-container-low text-light-primary border border-dashed border-light-outline hover:border-light-primary font-label text-label-sm sm:text-label-md cursor-pointer transition-colors duration-state-change ease-state-change">' +
+                        '<span class="material-symbols-outlined text-label-lg" aria-hidden="true">add</span>' +
+                        '<span data-design-text-token="label-md">Add tool</span>' +
+                      '</button>' +
+                      '<input type="text" data-field="new-tool" placeholder="Tool name..." aria-label="New tool or medium name" hidden class="w-36 px-gutter-md py-gutter-xs sm:py-gutter-sm rounded-md bg-light-surface-container-lowest text-light-on-surface border border-light-primary font-label text-label-sm sm:text-label-md placeholder:text-light-outline focus:outline-none focus:ring-1 focus:ring-light-primary">' +
+                      editToolsHtml +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+
+            card.querySelector('[data-action="cancel"]').addEventListener('click', function () {
+              sub.editing = false;
+              renderSubmissions();
+            });
+
+            card.querySelector('[data-action="save"]').addEventListener('click', function () {
+              var promptInput = card.querySelector('[data-field="prompt"]');
+              if (promptInput && promptInput.value.trim()) {
+                sub.prompt = promptInput.value.trim();
+              }
+              sub.editing = false;
+              renderSubmissions();
+            });
+
+            card.querySelector('[data-action="upload-image"]').addEventListener('click', function () {
+              activeUploadTargetId = sub.id;
+              imagePicker.value = '';
+              imagePicker.click();
+            });
+
+            card.querySelectorAll('[data-action="remove-image"]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var idx = Number(btn.getAttribute('data-image-index'));
+                sub.images.splice(idx, 1);
+                renderSubmissions();
+              });
+            });
+
+            card.querySelectorAll('[data-action="toggle-tool"]').forEach(function (btn) {
+              btn.addEventListener('click', function () {
+                var toolName = btn.getAttribute('data-tool');
+                var idx = sub.tools.indexOf(toolName);
+                if (idx === -1) {
+                  sub.tools.push(toolName);
+                } else {
+                  sub.tools.splice(idx, 1);
+                }
+                renderSubmissions();
+              });
+            });
+
+            var openAddToolBtn = card.querySelector('[data-action="open-add-tool"]');
+            var inlineToolInput = card.querySelector('[data-field="new-tool"]');
+
+            function closeInlineToolInput(commit) {
+              var val = inlineToolInput ? inlineToolInput.value.trim() : '';
+              if (commit && val) {
+                if (sub.tools.indexOf(val) === -1) sub.tools.push(val);
+                renderSubmissions();
+                return;
+              }
+              inlineToolInput.value = '';
+              inlineToolInput.hidden = true;
+              openAddToolBtn.hidden = false;
+            }
+
+            openAddToolBtn.addEventListener('click', function () {
+              openAddToolBtn.hidden = true;
+              inlineToolInput.hidden = false;
+              inlineToolInput.focus();
+            });
+
+            inlineToolInput.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                closeInlineToolInput(true);
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                closeInlineToolInput(false);
+              }
+            });
+
+            inlineToolInput.addEventListener('blur', function () {
+              closeInlineToolInput(true);
+            });
+          }
+
+          submissionsList.appendChild(card);
+        });
+      }
+
+      imagePicker.addEventListener('change', function () {
+        if (!activeUploadTargetId || !imagePicker.files || !imagePicker.files.length) return;
+        var target = submissions.find(function (s) { return s.id === activeUploadTargetId; });
+        if (!target) return;
+        Array.prototype.forEach.call(imagePicker.files, function (file) {
+          var reader = new FileReader();
+          reader.onload = function (e) {
+            target.images.push({ src: e.target.result, alt: file.name });
+            renderSubmissions();
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      renderSubmissions();
+    })();
+  </script>
+
+
+</body></html>
