@@ -38,8 +38,8 @@ The restored `journal/` directory contains `manifest.json`, `snapshot.json`, the
 
    | Recovery point | Remaining migrations | Checks |
    |---|---|---|
-   | Before 006 | [006](../supabase/migrations/202612290006_history.sql), [007](../supabase/migrations/202612290007_move_tool.sql), [008](../supabase/migrations/202612300008_prompt_day.sql) | The December 28 entry links to “Draw something with wings” and shows “taipei”, Pen & Ink and the three WebPs in order. Usage is `custom` and timestamps are null. |
-   | Before 008 | 007, then 008 | All six tools remain and the entry, tool-link and image tables are empty. |
-   | Before 007 | 007 only | The check-in, its two tool links and its image are unchanged. |
+   | Before 006 | [006](../supabase/migrations/202612290006_history.sql), [007](../supabase/migrations/202612290007_move_tool.sql), [008](../supabase/migrations/202612300008_prompt_day.sql), [009](../supabase/migrations/202612300009_move_entry.sql) | The December 28 entry links to “Draw something with wings” and shows “taipei”, Pen & Ink and the three WebPs in order. Usage is `custom` and timestamps are null. |
+   | Before 008 | 007, 008, then 009 | All six tools remain and the entry, tool-link and image tables are empty. |
+   | Before 007 | 007, then 009 | The check-in, its two tool links and its image are unchanged. |
 
 6. Confirm all 369 scheduled dates and the original tool order. Verify that the owner can manage entries, signed-out visitors can read the published journal, and future prompts remain hidden. Remove the temporary plaintext restore when verification is complete.

@@ -17,6 +17,7 @@ async function history(t) {
   await migrate("202612290006_history");
   await migrate("202612290007_move_tool");
   await migrate("202612300008_prompt_day");
+  await migrate("202612300009_move_entry");
   const ownerRole = async () =>
     db.exec(
       `set role authenticated;set test.uid='${owner}';set test.session='${session}'`,
@@ -185,7 +186,7 @@ test("published prompts are protected across edits and Singapore midnight", asyn
 });
 
 test("missing assignments stay unassigned and recovery preserves precise known timestamps", async (t) => {
-  const { db, snapshot, entry, save, restore, ownerRole, photo } =
+  const { db, snapshot, entry, save, restore, ownerRole, photo, today } =
     await history(t);
   const gap = {
     ...entry,
@@ -194,6 +195,11 @@ test("missing assignments stay unassigned and recovery preserves precise known t
     promptUsage: "unassigned",
     prompt: "  My cat  ",
   };
+  assert.equal(await save(gap), false);
+  assert.equal((await snapshot()).entries[gap.date], undefined);
+  await db.exec("reset role");
+  await today(gap.date);
+  await ownerRole();
   assert.ok(await save(gap));
   assert.equal((await snapshot()).assignments[gap.date], undefined);
   await db.exec(
@@ -205,6 +211,7 @@ test("missing assignments stay unassigned and recovery preserves precise known t
     ),
     /Cannot change the original prompt link/,
   );
+  await today(entry.date);
   await ownerRole();
   assert.ok(await save({ ...gap, revision: randomUUID() }, gap.revision));
   const current = (await snapshot()).entries[gap.date];
@@ -304,4 +311,114 @@ test("prompt link migration rolls back on changed or missing assignments", async
   await migrate("202612300008_prompt_day");
   const after = await db.query("select public.journal_snapshot() as journal");
   assert.deepEqual(after.rows, before.rows);
+});
+
+test("moving a check-in is atomic and uses the destination schedule", async (t) => {
+  const { db, entry, save, photo, snapshot, ownerRole } = await history(t);
+  const images = [...entry.images, await photo()];
+  assert.ok(
+    await save({
+      ...entry,
+      images,
+      tools: [{ name: "Ink" }, { name: "Chalk" }],
+    }),
+  );
+  const before = await snapshot();
+  const original = before.entries[entry.date];
+  const move = {
+    ...entry,
+    sourceDate: entry.date,
+    date: "2026-12-26",
+    expectedAssignment: null,
+    promptUsage: "unassigned",
+    prompt: original.prompt,
+    revision: randomUUID(),
+    tools: original.toolIds.map((id) => ({ id })),
+    images,
+  };
+  await db.exec("set role anon");
+  await assert.rejects(save(move, original.revision), /permission denied/);
+  await ownerRole();
+  assert.equal(await save(move), false);
+  assert.equal(await save(move, randomUUID()), false);
+  assert.equal(
+    await save({ ...move, date: "2026-12-28" }, original.revision),
+    false,
+  );
+  assert.equal(
+    await save({ ...move, expectedAssignment: "Stale" }, original.revision),
+    false,
+  );
+  await assert.rejects(
+    save({ ...move, date: "2026-12-30" }, original.revision),
+    /Invalid entry/,
+  );
+  await assert.rejects(
+    save(
+      {
+        ...move,
+        tools: [{ name: "Should roll back" }],
+        images: [{ ...images[0], id: randomUUID() }],
+      },
+      original.revision,
+    ),
+    /Missing image/,
+  );
+  assert.deepEqual(await snapshot(), before);
+
+  assert.ok(await save(move, original.revision));
+  const after = await snapshot();
+  const moved = after.entries[move.date];
+  assert.equal(after.entries[entry.date], undefined);
+  assert.deepEqual(after.assignments, before.assignments);
+  assert.deepEqual(moved.images, original.images);
+  assert.deepEqual(moved.toolIds, original.toolIds);
+  assert.equal(moved.createdAt, original.createdAt);
+  assert.notEqual(moved.updatedAt, original.updatedAt);
+  assert.equal(moved.revision, move.revision);
+  assert.equal(moved.prompt, original.prompt);
+  assert.equal(moved.assignedPrompt, null);
+  assert.equal(moved.promptUsage, "unassigned");
+  assert.equal(moved.followedPrompt, null);
+  assert.equal(await save(move, original.revision), false);
+
+  const back = {
+    ...move,
+    sourceDate: move.date,
+    date: entry.date,
+    revision: randomUUID(),
+    expectedAssignment: entry.expectedAssignment,
+    promptUsage: "followed",
+    prompt: "Ignored",
+  };
+  assert.equal(
+    await save({ ...back, expectedAssignment: null }, moved.revision),
+    false,
+  );
+  assert.ok(await save(back, moved.revision));
+  const restored = (await snapshot()).entries[entry.date];
+  assert.equal(restored.assignedPrompt, original.assignedPrompt);
+  assert.equal(restored.prompt, original.prompt);
+  assert.equal(restored.followedPrompt, true);
+  assert.equal(restored.createdAt, original.createdAt);
+  assert.deepEqual(restored.images, original.images);
+  assert.deepEqual(restored.toolIds, original.toolIds);
+});
+
+test("moving a legacy check-in preserves its unknown publication time", async (t) => {
+  const { entry, snapshot, save } = await history(t);
+  const legacy = (await snapshot()).entries["2026-12-27"];
+  const move = {
+    ...entry,
+    sourceDate: legacy.date,
+    prompt: legacy.prompt,
+    promptUsage: "custom",
+  };
+  assert.ok(await save(move, legacy.revision));
+  const moved = (await snapshot()).entries[entry.date];
+  assert.equal(moved.createdAt, null);
+  assert.ok(moved.updatedAt);
+  assert.equal(moved.prompt, legacy.prompt);
+  assert.equal(moved.assignedPrompt, entry.expectedAssignment);
+  assert.equal(moved.followedPrompt, false);
 });
