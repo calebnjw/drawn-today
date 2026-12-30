@@ -333,10 +333,9 @@ test(
       "missing prompts stay empty and scheduled days show the prompt",
       async () => {
         assert.match(await page("/"), /Draw a pair/);
-        assert.match(
-          await page("/journal/2026-12-28"),
-          /Draw something with wings/,
-        );
+        const scheduled = await page("/journal/2026-12-28");
+        assert.match(scheduled, /Draw something with wings/);
+        assert.match(scheduled, /<p class="index-helper">No check-in on this day<\/p>/);
         const past = await page("/journal/2024-02-29");
         assert.match(past, /No check-in on this day/);
         assert.doesNotMatch(past, /text-prompt-mobile/);
