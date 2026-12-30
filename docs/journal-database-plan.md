@@ -98,7 +98,7 @@ Reordering tools changes the check-in picker order. Retiring a tool hides it fro
 
 **Add a reusable tool catalog.** Give each tool a stable ID, a name, a display order and an active flag. Return the catalog separately from entries so the picker can refresh even when no posts change.
 
-**Save the entry and its tools together.** Keep the [current sign-in flow](../src/app/page.tsx). In the same database transaction that checks ownership and the entry revision, match selected tools to existing records and create only missing ones. Apply the same rule to edits in Profile. Canceling, deselecting a new tool or failing to save must leave the catalog unchanged.
+**Save the entry and its tools together.** Keep the [current sign-in flow](../src/app/(check-ins)/page.tsx). In the same database transaction that checks ownership and the entry revision, match selected tools to existing records and create only missing ones. Apply the same rule to edits in Profile. Canceling, deselecting a new tool or failing to save must leave the catalog unchanged.
 
 **Restore a tool only when the owner adds it again.** If the owner enters “Watercolor” through Add tool and submits the entry with it selected, reactivate the existing tool in the same transaction. Verify that the picker shows it once and that earlier entries still link to the same ID. Editing an old post that already lists a retired tool should leave it retired.
 

@@ -183,7 +183,7 @@ test(
     );
     const refresh = (version, cookie = "") =>
       fetch(url, { headers: { "If-None-Match": '"' + version + '"', cookie } });
-    function checkHomeFooter(html) {
+    function checkJournalFooter(html) {
       const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0];
       assert.ok(footer);
       assert.match(footer, /singapore,/);
@@ -209,13 +209,13 @@ test(
         const home = await page("/");
         assert.match(home, /href="\/profile"/);
         assert.match(home, /Submit Check-in/);
-        checkHomeFooter(home);
+        checkJournalFooter(home);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         const profile = await page("/profile");
         assert.match(profile, /Sign in to Sketchbook/);
         assert.doesNotMatch(profile, /<footer\b/);
         const past = await page("/journal/2020-02-29");
-        assert.doesNotMatch(past, /<footer\b/);
+        checkJournalFooter(past);
         assert.match(past, /February 29, 2020/);
         assert.match(past, /No check-in on this day/);
       },
@@ -428,7 +428,8 @@ test(
         assert.ok(info.width <= 256);
         const home = await page("/");
         assert.ok(home.includes(encodeURIComponent(imagePath)));
-        checkHomeFooter(home);
+        checkJournalFooter(home);
+        checkJournalFooter(await page(`/journal/${today}`));
         const thumbnail = await fetch(
           origin +
             "/_next/image?url=" +
