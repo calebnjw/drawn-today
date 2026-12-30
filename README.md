@@ -64,6 +64,8 @@ The server checks the detected type against the declared type, applies orientati
 
 Existing WebPs keep their original bytes and URLs. The `entry_images.format` column identifies each file in Storage. Next.js generates responsive sizes and prefers AVIF for browsers that accept it, with WebP as the next choice. Forward the browser’s `Accept` header if using an image proxy.
 
+Optimized drawings use a four-hour minimum cache lifetime. The original image route still checks publication through anonymous Supabase access. After a successful edit removes a drawing, the app asks Vercel to purge every optimized variant of that URL. Moving an entry keeps its image URLs intact. If the purge fails, use the source paths in the function warning to [purge the images manually](https://vercel.com/docs/image-optimization). A purge cannot clear copies already cached by browsers or a standalone Next.js server.
+
 The private `drawn-today` bucket can impose stricter limits. Signed uploads go straight to `staging/` for validation before publishing. Only published images are publicly readable. Interrupted uploads can leave private files in `staging/`. Review and remove old staging files in Storage if necessary.
 
 ## Recover the Supabase journal
