@@ -388,6 +388,15 @@ test(
         assert.match(nav, /<a(?=[^>]*href="\/profile")[^>]*\bindex-nav-link\b/);
         assert.match(nav, /<button[^>]*\bindex-nav-link index-theme-toggle\b/);
         assert.match(home, /Submit Check-in/);
+        const mobile = home.split('aria-label="Three-day navigation"')[1];
+        const navigationIcons = mobile.match(
+          /<button[^>]+aria-label="(?:Previous day|Next day|Back to today)"[^>]*>/g,
+        );
+        assert.equal(navigationIcons?.length, 3);
+        for (const button of navigationIcons) {
+          assert.match(button, /\bw-touch-target\b/);
+          assert.match(button, /\bh-12\b/);
+        }
         checkJournalFooter(home);
         assert.match(home, /<html[^>]*class="dark"/);
         assert.match(home, /<header[^>]*index-header/);
@@ -588,6 +597,11 @@ test(
     const profile = await page("/profile", cookie);
     assert.doesNotMatch(profile, /aria-label="Submission pages"/);
     assert.match(profile, /Published<\/dt><dd><time [^>]*>/);
+    const profileTags = profile.match(
+      /<div class="([^"]+)"><span class="[^"]*index-chip-tag\b/,
+    );
+    assert.ok(profileTags);
+    assert.doesNotMatch(profileTags[1], /justify-center/);
     assert.match(profile, /Original prompt · (<!-- -->)?Draw a pair/);
     assert.match(profile, /0% \(0 of 1\)/);
     await t.test("Profile defers the editor and tool list", async () => {
@@ -653,6 +667,10 @@ test(
         assert.ok(figure);
         assert.match(figure, /<img\b[^>]*\bindex-frame\b/);
         assert.match(home, /<span\b[^>]*\bindex-chip-tag\b[^>]*>Film<\/span>/);
+        assert.match(
+          home,
+          /<div class="[^"]*justify-center[^"]*"><span class="[^"]*index-chip-tag\b/,
+        );
         assert.match(
           figure,
           /<img\b.*?<figcaption><h1[^>]*>Blue sky<\/h1><\/figcaption>/s,

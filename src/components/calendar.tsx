@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { label, shift } from "@/journal";
 import { useJournal } from "./journal-provider";
 
-const navigationButton = "size-9 shrink-0";
+const navigationButton = "h-12 w-touch-target shrink-0 sm:size-9";
 const navigationIcon = { size: 18, "aria-hidden": true };
 // A weekday, the gap and the 24px date marker need 56px inside the padding.
 const dayLabel =
@@ -129,7 +129,7 @@ export default function Calendar({ selected }: { selected?: string }) {
       <Button
         key={mobileSlot ?? key}
         variant="plain"
-        className="index-mono calendar-day @container min-h-12 min-w-0 flex-1 overflow-hidden px-4 py-1.5 max-[360px]:px-2 sm:max-md:px-2"
+        className="index-mono calendar-day @container min-h-12 min-w-0 flex-1 overflow-hidden px-4 py-1.5 max-[375px]:px-2 sm:max-md:px-2"
         aria-label={label(key) + (submitted ? ", submitted" : "")}
         aria-pressed={key === date}
         aria-describedby={!mobile && hover === key ? tooltipId : undefined}
@@ -233,7 +233,7 @@ export default function Calendar({ selected }: { selected?: string }) {
         <div
           role="group"
           aria-label="Three-day navigation"
-          className="flex w-full items-center gap-2 text-xs sm:hidden"
+          className="flex w-full items-center gap-2 text-xs max-[360px]:gap-1 sm:hidden"
         >
           <Button
             variant="icon"

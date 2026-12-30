@@ -69,7 +69,7 @@ export default function JournalDay({ date }: { date: string }) {
               </h1>
             </figcaption>
           </figure>
-          <ToolTags tools={entry.tools} />
+          <ToolTags tools={entry.tools} center />
         </>
       ) : assignments[date] ? (
         <>
