@@ -46,7 +46,6 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
   const formProps = {
     id: formId,
     action: submit,
-    // Validation and the sign-in dialog both leave the current draft open.
     // Only a successful save should clear its fields.
     onReset: (event: FormEvent<HTMLFormElement>) => event.preventDefault(),
   };

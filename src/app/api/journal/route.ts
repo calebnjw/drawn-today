@@ -111,7 +111,7 @@ async function writeJournal(req: NextRequest) {
   if (length > bodyLimit) return error(submissionError, 413);
   const token = req.cookies.get(cookie)?.value;
   const access =
-    !length || length > formOverhead
+    token && (!length || length > formOverhead)
       ? await snapshot(token, { access: true })
       : undefined;
   const data = await readForm(
