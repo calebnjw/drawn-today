@@ -1,16 +1,78 @@
 # Drawn Today · Index
 
-Drawn Today uses the private `@calebnjw/index` package. The [versioned archive](./vendor/calebnjw-index-0.2.0.tgz) and npm lockfile make the app installable without a separate source checkout or registry access for Index. Edit shared tokens, patterns and controls in the Index repository. Edit the journal's [styles](./src/app/globals.css), [font loading](./src/app/layout.tsx), [header](./src/components/header.tsx), [footer](./src/components/journal-footer.tsx) and page layouts here.
+[Set up and deploy](./docs/setup.md) · [Agent checklist](./AGENTS.md#setting-up-a-journal) · [Screenshots](./README.md#on-mobile)
+
+## Make it yours
+
+Start with `npm ci`. The [versioned Index archive](./vendor/calebnjw-index-0.2.0.tgz) contains the default CSS, compiled React components and type declarations. The app loads these files locally. You can change the journal without access to the private Index source repository. A CSS file alone would leave the React imports unresolved.
+
+### Replace the branding
+
+| Change | Where to edit |
+| --- | --- |
+| Browser title, page title template and description | [Root layout](./src/app/layout.tsx) |
+| Journal name and circular mark | [Header](./src/components/header.tsx) and [logo](./images/logo_calendar_painted_circle.jpg). Adjust the image scale for the crop of your new mark. |
+| Browser icon | [Favicon](./src/app/favicon.ico) |
+| About text, site and repository links, city and credits | [Footer](./src/components/journal-footer.tsx) |
+| Sign-in heading and help | [Login](./src/components/login.tsx) |
+| Prompt, upload controls and tool picker | [Check-in form](./src/components/check-in-form.tsx) and [tools](./src/components/tool-picker.tsx) |
+| Date strip, submitted drawing and owner cards | [Calendar](./src/components/calendar.tsx), [journal day](./src/components/journal-day.tsx) and [Profile](./src/components/profile.tsx) |
+
+Keep the internal `drawn-today` bucket name when you rename the site. Storage policies, the server and the upload policy use that identifier.
+
+### Change the colors
+
+Open [`src/app/globals.css`](./src/app/globals.css). Keep the Tailwind and Index imports first. The existing `:root` block sets the journal's submitted-date circle. For example, replace that block with this one to use a peach marker and warm accents for selected tools, links and focus outlines.
+
+```css
+:root {
+  --color-submitted: #FFC69B;
+  --color-on-submitted: #392516;
+  --color-signal: var(--color-lamplight-text);
+  --color-on-signal: var(--color-surface);
+}
+```
+
+Index changes the underlying lamplight and surface values with the theme. For a Night-only override, use `:root.dark` after the base block. Check text and backgrounds in pairs in both themes, including hover, focus and selected states. Remove the two signal declarations to restore the default sage accents.
+
+Use the [token roles below](#theme-and-color) in components. For a new brand color, define it once in the project stylesheet and extend the [style test](./tests/styles.test.mjs) for that specific token. It currently permits literal colors only for the two submitted-date variables. Keep layout changes in the journal's component classes and `@layer components`.
+
+### Choose your fonts
+
+The [root layout](./src/app/layout.tsx) assigns Instrument Serif to `--font-display`, Instrument Sans to `--font-sans` and Fragment Mono to `--font-mono`. Index ships no fonts. Prompts, saved captions and the floating editor all use `--font-annotation`.
+
+- **Default for a fresh copy** — [Caveat](https://fonts.google.com/specimen/Caveat) by Impallari Type. Change the Google font and its credit in [handwriting.ts](./src/app/handwriting.ts) to use another family. Keep the CSS variable name.
+- **With a Naturalist web license** — For local development, place the licensed WOFF2 at `src/app/fonts/Naturalist-Regular.woff2` before starting Next.js. Restart after adding or removing it. For Vercel, follow [the private storage instructions](./docs/setup.md#optional-licensed-font). Use a license that covers the destination website. See [Typeheist’s webfont terms](https://typeheist.co/docs/eula.pdf#page=2).
+
+[Next.js configuration](./next.config.ts) selects [the Naturalist loader](./src/app/naturalist.ts) only when the file exists at build time. The footer credits follow the active font. The screenshots show the licensed version. Keep third-party font files out of Git, the Index package and public storage buckets.
+
+### Prompts and local time
+
+The initial schedule covers December 28, 2026 through December 31, 2027. In Supabase, open **Table Editor → public → prompts**. Edit the subject for an unused future date or add a new row with a unique `day` and a `subject` of 1–500 characters. For example, this SQL adds a future prompt without overwriting an existing date.
+
+```sql
+insert into public.prompts (day, subject)
+values (drawn.today() + 1, 'Draw the view from your window')
+on conflict (day) do nothing;
+```
+
+If tomorrow already has a prompt, the example leaves it unchanged. The app hides future subjects, protects prompts linked to published entries and offers a custom subject on unscheduled days. Manage the drawing tools from **Profile → Manage Tools**.
+
+The day rolls over at midnight in `Asia/Singapore`. For a different time zone, update `journalTimeZone` in [the journal module](./src/journal.ts), the footer city and the `SGT` label in [entry details](./src/components/entry-content.tsx). Use a new migration to update [`drawn.today()`](./supabase/migrations/202612290001_journal.sql) to the same IANA zone. Test both sides of midnight in a development project before changing a live journal.
+
+### Check your changes
+
+[Journal tests](./tests/journal.test.mjs) check the site name, links and font credits. They also use the logo as a JPEG upload fixture. If you change the brand or file type, update the expected copy and keep a valid JPEG fixture. Run `npm run lint && npm run build && npm test`. Check both themes on mobile and desktop, including a long caption, keyboard navigation, an upload and a saved entry.
 
 ## Using Index
 
 - Load `@calebnjw/index/tailwind.css` after Tailwind. It supplies the shared token and component CSS, the Tailwind adapter and border-box sizing. Use the variables in both themes.
 - Import React controls such as `Button`, `Chip`, `Badge`, `ThemeToggle` and `Dialog` from `@calebnjw/index`. The Next.js entry point `@calebnjw/index/next` provides `ButtonLink` and `EmbedGate`. Keep journal-specific compositions such as [tool tags](./src/components/tool-tags.tsx) in the app.
-- Supply the three Google font families and the local Naturalist font through `next/font`. Index prefers Naturalist for annotations and ships no font files. The calendar colors, date layout, logo, prompts, captions and Singapore clock belong to this project.
+- Load the fonts with `next/font`. Use Naturalist when the project provides it and Caveat otherwise. The calendar colors, date layout, logo, prompts, captions and Singapore clock belong to this project.
 
-## Updating the dependency
+## Updating the dependency (Index maintainers)
 
-Pack a new tagged release in the Index repository. Copy its archive into `vendor/` and run `npm install ./vendor/calebnjw-index-<version>.tgz` here. Remove the old archive and update this guide's link. Commit the new archive and both npm manifests together after the checks pass. Never edit the installed files under `node_modules`.
+Only a shared design change requires a new release. Edit the shared tokens and controls in the Index repository, then pack a tagged release there. Copy its archive into `vendor/` and run `npm install ./vendor/calebnjw-index-<version>.tgz` here. Remove the old archive and update this guide's link. Commit the new archive and both npm manifests together after the checks pass. Never edit the installed files under `node_modules`.
 
 ## Theme and color
 
@@ -35,12 +97,12 @@ Use the theme-aware lamplight text token for readable amber in Day mode. Reserve
 - Keep the date strip in its own row, aligned to the header margins and 16px below it. Extend the bottom hairline to both edges of the viewport. Show three days on phones and a full week on larger screens.
 - Keep Today inline after the date arrows at every width. Match their borderless 36px buttons and use the 18px calendar event icon with “Back to today” as its accessible label and tooltip. Disable it on the current day to keep the row stable.
 - Give date buttons 16px horizontal padding, reduced to 8px on phones under 360px and in the narrowest seven-day layout. Stack the weekday above the number when less than 56px remains inside the padding. A 24px yellow circle marks the number of each submitted day. The sage outline marks the selected date independently. Support both focus and hover for the calendar tooltip.
-- Keep the daily prompt centered in the bundled Naturalist font. When a custom subject is selected, the prompt fades into a floating text cursor in the same position and typeface. This is the only handwritten element in the view. Use Instrument Serif for other page and primary section headings, Instrument Sans for controls, card titles and prose, and Fragment Mono with tabular numbers for dates and metadata.
-- On submitted days, center the entry between the date strip and the footer. Show the date above the drawing, then the Naturalist caption and tool tags below. On desktop, let the drawing fill the remaining height without cropping it.
+- Keep the daily prompt centered in the project’s handwriting font. When a custom subject is selected, the prompt fades into a floating text cursor in the same position and typeface. This is the only handwritten element in the view. Use Instrument Serif for other page and primary section headings, Instrument Sans for controls, card titles and prose, and Fragment Mono with tabular numbers for dates and metadata.
+- On submitted days, center the entry between the date strip and the footer. Show the date above the drawing, then the handwritten caption and tool tags below. On desktop, let the drawing fill the remaining height without cropping it.
 - Place Add tool first in both tool pickers. Keep the chips on one horizontally scrollable row at every screen size. Center the daily picker when it fits and the daily actions underneath. Allow tool tags on saved entries to wrap.
 - Keep the Profile heading available to screen readers. Start the visible content with two equal-width actions. Stack them at full width on phones.
 - Give each submission a tinted top row with a linked date and Edit action above a hairline. Omit post numbers. Use Instrument Sans for the follow rate and timestamps, with semibold Published and Edited labels and aligned, regular-weight values.
-- Use 28px Naturalist for saved and editable Profile captions. Open the editor with a floating caret at the end of the caption and a 16px gap before the prompt checkbox. Match the Editing badge to the 32px date control and give Save and Cancel equal dimensions.
+- Use the 28px handwriting font for saved and editable Profile captions. Open the editor with a floating caret at the end of the caption and a 16px gap before the prompt checkbox. Match the Editing badge to the 32px date control and give Save and Cancel equal dimensions.
 - Set the city and time together in 12px Instrument Sans with tabular numbers at the left edge of the footer and keep About at the right. The header and footer have 16px vertical padding and one hairline each.
 - Use Index's `.index-touch-row` in the header navigation and footer. Profile, the theme switcher and About each have a minimum 44 × 44 CSS pixel target that extends into the shell padding.
 
