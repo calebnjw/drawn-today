@@ -92,7 +92,11 @@ export async function cloudSave(
   entry: Pick<
     Entry,
     "date" | "revision" | "images" | "prompt" | "promptUsage"
-  > & { tools: ToolSelection[]; expectedAssignment: string | null },
+  > & {
+    sourceDate: string;
+    tools: ToolSelection[];
+    expectedAssignment: string | null;
+  },
   prior: Entry | undefined,
   pending: Map<string, Buffer>,
 ) {

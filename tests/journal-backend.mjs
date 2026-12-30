@@ -12,6 +12,7 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
   await migrate("202612290006_history");
   if (!legacyTools) await migrate("202612290007_move_tool");
   await migrate("202612300008_prompt_day");
+  await migrate("202612300009_move_entry");
   await db.exec(`insert into drawn.owner(user_id) values ('${owner}')`);
   const email = "test@example.com";
   const password = randomUUID();
