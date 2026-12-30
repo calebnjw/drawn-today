@@ -1,0 +1,13 @@
+# Local journal backups and credentials must stay off the deployment.
+.drawn-today
+.env*
+*.pem
+
+# Local build artifacts and reference material
+*.tsbuildinfo
+coverage
+screens
+docs
+tests
+supabase
+scripts
