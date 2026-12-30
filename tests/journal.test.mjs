@@ -499,6 +499,76 @@ test(
     assert.equal((await post(entry, cookie)).status, 200);
     assert.equal((await get()).entries[today].prompt, "Open sky");
     assert.deepEqual((await get()).entries[today].tools, ["Film"]);
+    await t.test(
+      "move an existing gallery without uploading it again",
+      async () => {
+        const original = (await get()).entries[today];
+        const date = "2026-12-28";
+        const move = new URLSearchParams({
+          sourceDate: today,
+          date,
+          revision: original.revision,
+          images: original.images[0].id,
+          tools: "id:" + original.toolIds[0],
+          promptUsage: "custom",
+          prompt: original.prompt,
+          expectedAssignment: "Draw something with wings",
+        });
+        assert.equal((await post(move)).status, 401);
+        const backdated = new URLSearchParams(move);
+        backdated.delete("sourceDate");
+        backdated.set("revision", "");
+        const rejected = await post(backdated, cookie);
+        assert.equal(rejected.status, 400);
+        assert.match((await rejected.json()).error, /Only today/);
+        for (const [field, value, status] of [
+          ["date", "2026-12-30", 400],
+          ["date", "2026-02-30", 400],
+          ["sourceDate", "2026-12-25", 409],
+          ["revision", randomUUID(), 409],
+          ["expectedAssignment", "Stale", 409],
+          ["promptUsage", "unassigned", 400],
+          ["images", randomUUID(), 400],
+        ]) {
+          const invalid = new URLSearchParams(move);
+          invalid.set(field, value);
+          assert.equal((await post(invalid, cookie)).status, status, field);
+        }
+        assert.deepEqual((await get()).entries[today], original);
+        const response = await post(move, cookie);
+        assert.equal(response.status, 200);
+        const { entries } = await response.json();
+        assert.equal(entries[today], undefined);
+        assert.equal(entries[date].createdAt, original.createdAt);
+        assert.equal(
+          entries[date].assignedPrompt,
+          move.get("expectedAssignment"),
+        );
+        assert.equal(entries[date].prompt, original.prompt);
+        assert.deepEqual(entries[date].images, original.images);
+        assert.deepEqual(entries[date].toolIds, original.toolIds);
+        assert.match(await page("/journal/" + date), /Open sky/);
+        assert.match(await page("/"), /Submit Check-in/);
+        assert.equal((await post(move, cookie)).status, 409);
+
+        const gap = new URLSearchParams(move);
+        gap.set("sourceDate", date);
+        gap.set("date", "2026-12-26");
+        gap.set("revision", entries[date].revision);
+        gap.set("promptUsage", "unassigned");
+        gap.set("expectedAssignment", "");
+        assert.equal((await post(gap, cookie)).status, 200);
+        const moved = (await get()).entries["2026-12-26"];
+        assert.equal(moved.assignedPrompt, null);
+        assert.equal(moved.prompt, original.prompt);
+        assert.equal(moved.followedPrompt, null);
+        assert.equal(
+          (await fetch(origin + "/api/images/" + moved.images[0].id + ".avif"))
+            .status,
+          200,
+        );
+      },
+    );
     assert.equal(
       (await post(new URLSearchParams({ action: "logout" }), cookie)).status,
       200,

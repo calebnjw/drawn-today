@@ -118,7 +118,7 @@ Keep `prompts(day, subject)` as the schedule. Store the wording once. At first p
 
 #### Entry fields and display
 
-Keep `entries.day` as the primary key. A separate nullable `entries.prompt_day` records whether the entry had an assignment at publication. A check constraint requires `prompt_day = day` whenever the link is present. A trigger prevents later changes to the link, including adding one to an unassigned post.
+Keep `entries.day` as the primary key. A separate nullable `entries.prompt_day` records whether the entry had an assignment at publication. A check constraint requires `prompt_day = day` whenever the link is present. A trigger prevents changes to the link on the same date, including adding one to an unassigned post.
 
 | Field | Purpose |
 |---|---|
@@ -139,8 +139,16 @@ Enforce the combinations below with database constraints. Use a left join on `en
 
 - Send the [checkbox choice](../src/components/check-in-form.tsx) explicitly. Matching text cannot prove intent. If the owner types the scheduled wording into the custom field, the choice is still `custom`.
 - Canceling, a failed upload or a conflict must leave the saved entry and schedule unchanged. On first save, read the schedule in the same transaction as the revision check, entry, tool links and gallery. If the assignment has changed since the draft opened, preserve the draft and ask the owner to review the change. Never accept the browser's wording as the authoritative assignment.
-- Initialize the [edit draft](../src/components/draft.tsx) from saved usage. Editing images or tools must preserve that choice. Allow an explicit switch between the assigned and custom subject when an assignment exists. Keep the original assignment fixed. A later schedule addition cannot turn an unassigned entry into a missed prompt.
+- Initialize the [edit draft](../src/components/draft.tsx) from saved usage. Editing images or tools must preserve that choice. Allow an explicit switch between the assigned and custom subject when an assignment exists. Keep the original assignment fixed for same-day edits. A later schedule addition cannot turn an unassigned entry into a missed prompt.
 - For the follow rate, divide `followed` entries by `followed + custom`. Exclude skipped dates, unassigned posts and unknown history. Show “No eligible entries” for a zero denominator.
+
+#### Moving an existing check-in
+
+[Migration 009](../supabase/migrations/202612300009_move_entry.sql) adds an optional `sourceDate` to the save payload. When the dates differ, the owner must supply the source revision and the destination's expected prompt, including a null value for an unscheduled day. Only an empty date through today in Singapore can receive a check-in. The API and database both require today's date for new submissions. The separate legacy recovery procedure can still restore old records.
+
+The transaction checks the revision and destination under the journal write lock. It creates the destination entry with the original publication timestamp, a new revision and an updated edit time. It removes the old entry and rebuilds the ordered image and tool links from the edit. Existing image files keep their storage keys. A failed save rolls back the whole move. Neither day's schedule changes.
+
+[Profile](../src/components/profile.tsx) keeps the existing caption by default. On a scheduled day the owner can use the new prompt or keep a custom subject. On an unscheduled day the caption is required and the entry is excluded from the follow rate.
 
 #### Migration and checks
 

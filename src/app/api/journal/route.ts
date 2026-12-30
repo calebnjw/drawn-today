@@ -21,7 +21,13 @@ import {
   discard,
   drawings,
 } from "@/server/supabase";
-import type { Photo, ToolAction, ToolSelection, PromptUsage } from "@/journal";
+import {
+  validDate,
+  type Photo,
+  type ToolAction,
+  type ToolSelection,
+  type PromptUsage,
+} from "@/journal";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const maxInputMegapixels = 120;
@@ -161,22 +167,34 @@ export async function POST(req: NextRequest) {
     return json({ ok: true });
   }
   const date = String(data.get("date"));
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return error("Invalid date.");
-  const prior = current.entries[date];
+  const sourceDate = String(data.get("sourceDate") ?? date);
+  if (!validDate(date) || !validDate(sourceDate) || date < "0001-01-01")
+    return error("Invalid date.");
+  if (date > current.today) return error("Choose today or a past date.");
+  const moving = sourceDate !== date;
+  const prior = current.entries[sourceDate];
+  if (moving && !prior)
+    return error("This check-in has moved. Reopen it before saving.", 409);
+  if (moving && current.entries[date])
+    return error("That date already has a check-in. Choose another date.", 409);
   if (!prior && date !== current.today)
     return error("Only today can be submitted.");
   if ((prior?.revision ?? "") !== data.get("revision"))
     return error("This day has changed. Reload before saving.", 409);
-  const expectedAssignment = prior
-    ? prior.assignedPrompt
+  const sameDayEntry = moving ? undefined : prior;
+  const expectedAssignment = sameDayEntry
+    ? sameDayEntry.assignedPrompt
     : (current.assignments[date] ?? null);
-  if (!prior && data.get("expectedAssignment") !== (expectedAssignment ?? ""))
+  if (
+    !sameDayEntry &&
+    data.get("expectedAssignment") !== (expectedAssignment ?? "")
+  )
     return error(
       "The prompt changed. Review the latest prompt before saving.",
       409,
     );
   const promptUsage = data.get("promptUsage");
-  if (!validUsage(promptUsage, expectedAssignment, prior?.promptUsage))
+  if (!validUsage(promptUsage, expectedAssignment, sameDayEntry?.promptUsage))
     return error("Choose a valid drawing subject.");
   const prompt =
     promptUsage === "followed"
@@ -257,6 +275,7 @@ export async function POST(req: NextRequest) {
   }
   const entry = {
     date,
+    sourceDate,
     tools,
     prompt,
     images,
@@ -266,7 +285,7 @@ export async function POST(req: NextRequest) {
   } as const;
   if (!(await cloudSave(token, entry, prior, pending)))
     return error(
-      prior
+      sameDayEntry
         ? "This day has changed. Reopen the entry before saving."
         : "This day has changed. Review the latest prompt before saving.",
       409,
