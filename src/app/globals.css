@@ -12,9 +12,9 @@
 
 @theme {
   --font-naturalist: "Naturalist", cursive;
-  --font-sans: "Inter Variable", sans-serif;
+  --font-sans: "IBM Plex Sans Variable", sans-serif;
   --font-prompt: var(--font-naturalist);
-  --font-mono: "JetBrains Mono Variable", monospace;
+  --font-mono: "IBM Plex Mono", monospace;
   --text-headline-lg: 1.5rem;
   --text-headline-lg--line-height: 2rem;
   --text-headline-lg--font-weight: 600;

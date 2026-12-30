@@ -183,15 +183,36 @@ test(
     );
     const refresh = (version, cookie = "") =>
       fetch(url, { headers: { "If-None-Match": '"' + version + '"', cookie } });
+    function checkHomeFooter(html) {
+      const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0];
+      assert.ok(footer);
+      assert.match(footer, /singapore,/);
+      assert.ok(footer.includes(">about</button>"));
+      const credits = footer.match(/<details\b[^>]*>(.*?)<\/details>/s)?.[1];
+      assert.ok(credits);
+      assert.match(credits, /<summary\b[^>]*>credits/);
+      assert.ok(credits.includes('href="https://typeheist.co/font/naturalist/"'));
+      assert.ok(credits.includes('href="https://www.ibm.com/plex/"'));
+      assert.ok(credits.includes('href="https://remixicon.com/"'));
+      assert.ok(credits.includes("Google AI"));
+      assert.ok(footer.includes('href="https://calebnjw.com"'));
+      assert.ok(footer.includes(">calebnjw.com</a>"));
+      assert.ok(footer.includes('href="https://github.com/calebnjw/drawn-today"'));
+      assert.ok(footer.includes(">github</a>"));
+    }
     await t.test(
       "initial views render directly at their own URLs",
       async () => {
         const home = await page("/");
         assert.match(home, /href="\/profile"/);
         assert.match(home, /Submit Check-in/);
+        checkHomeFooter(home);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
-        assert.match(await page("/profile"), /Sign in to Sketchbook/);
+        const profile = await page("/profile");
+        assert.match(profile, /Sign in to Sketchbook/);
+        assert.doesNotMatch(profile, /<footer\b/);
         const past = await page("/journal/2020-02-29");
+        assert.doesNotMatch(past, /<footer\b/);
         assert.match(past, /February 29, 2020/);
         assert.match(past, /No check-in on this day/);
       },
@@ -404,6 +425,7 @@ test(
         assert.ok(info.width <= 256);
         const home = await page("/");
         assert.ok(home.includes(encodeURIComponent(imagePath)));
+        checkHomeFooter(home);
         const thumbnail = await fetch(
           origin +
             "/_next/image?url=" +
