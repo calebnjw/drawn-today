@@ -107,6 +107,12 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
     await fetch(origin + "/profile?page=2", { headers: { cookie } })
   ).text();
   assert.equal(html.match(/<article /g)?.length, 20);
+  // Only the first cover has a requestable URL before viewport observation.
+  const thumbnails = html.match(/<img [^>]*%2Fapi%2Fimages%2F[^>]*>/g);
+  assert.equal(thumbnails?.length, 1);
+  assert.match(thumbnails[0], /loading="eager"/);
+  assert.match(thumbnails[0], /w=256&amp;q=75 1x/);
+  assert.match(thumbnails[0], /w=384&amp;q=75 2x/);
   assert.match(html, /href="\/profile#submissions"/);
   assert.match(html, /href="\/profile\?page=3#submissions"/);
   assert.match(html, /75% \(30 of 40\)/);

@@ -4,18 +4,55 @@ import {
   RiCloseLine,
 } from "@remixicon/react";
 import Image from "next/image";
-import { useCallback } from "react";
-import { imageUrl } from "@/journal";
+import { useCallback, useState } from "react";
+import { imageUrl, type Photo } from "@/journal";
 import type { StagedImage } from "./draft";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
+function ProfileThumbnail({ image, eager }: { image: Photo; eager: boolean }) {
+  const [visible, setVisible] = useState(false);
+  // Native lazy loading can fetch several screens of drawings in advance.
+  const observe = useCallback((node: HTMLSpanElement | null) => {
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setVisible(true);
+      }
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  if (!eager && !visible)
+    return <span ref={observe} className="absolute inset-0" />;
+
+  // Use Next's 1x and 2x candidates even on higher-density screens.
+  return (
+    <Image
+      src={imageUrl(image)}
+      alt={image.name}
+      width={192}
+      height={144}
+      loading={eager ? "eager" : "lazy"}
+      className="size-full object-contain"
+    />
+  );
+}
+
 function Thumbnail({
   image,
   profile,
+  eager,
 }: {
   image: StagedImage;
   profile: boolean;
+  eager: boolean;
 }) {
   const { file, name } = image;
   // A stable ref keeps the preview alive through reorders and releases it when hidden.
@@ -32,16 +69,13 @@ function Thumbnail({
     // eslint-disable-next-line @next/next/no-img-element -- Local File previews have no server URL.
     return <img alt={name} ref={attach} className="size-full object-contain" />;
   }
+  if (profile) return <ProfileThumbnail image={image} eager={eager} />;
   return (
     <Image
       src={imageUrl(image)}
       alt={name}
       fill
-      sizes={
-        profile
-          ? "(max-width: 767px) 45vw, 190px"
-          : "(max-width: 639px) 46vw, 300px"
-      }
+      sizes="(max-width: 639px) 46vw, 300px"
       className="object-contain"
     />
   );
@@ -54,10 +88,12 @@ export function ImageGrid({
   images,
   onChange,
   profile = false,
+  eagerCover = false,
 }: {
   images: StagedImage[];
   onChange?: TrayProps["onChange"];
   profile?: boolean;
+  eagerCover?: boolean;
 }) {
   function move(i: number, j: number) {
     const next = images.slice();
@@ -81,7 +117,11 @@ export function ImageGrid({
                 : "relative aspect-4/3 bg-light-surface-container-low dark:bg-dark-surface-container-lowest"
             }
           >
-            <Thumbnail image={image} profile={profile} />
+            <Thumbnail
+              image={image}
+              profile={profile}
+              eager={eagerCover && i === 0}
+            />
             {onChange && (
               <>
                 {i === 0 && (!profile || images.length > 1) && (
