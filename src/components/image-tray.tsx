@@ -1,3 +1,4 @@
+import { Badge, Button } from "@calebnjw/index";
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
@@ -7,8 +8,6 @@ import Image from "next/image";
 import { useCallback, useState } from "react";
 import { imageUrl, type Photo } from "@/journal";
 import type { StagedImage } from "./draft";
-import { Badge } from "./ui/badge";
-import { Button } from "./ui/button";
 
 function ProfileThumbnail({ image, eager }: { image: Photo; eager: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -30,7 +29,7 @@ function ProfileThumbnail({ image, eager }: { image: Photo; eager: boolean }) {
   }, []);
 
   if (!eager && !visible)
-    return <span ref={observe} className="lw-frame absolute inset-0" />;
+    return <span ref={observe} className="index-frame absolute inset-0" />;
 
   // Use Next's 1x and 2x candidates even on higher-density screens.
   return (
@@ -40,7 +39,7 @@ function ProfileThumbnail({ image, eager }: { image: Photo; eager: boolean }) {
       width={192}
       height={144}
       loading={eager ? "eager" : "lazy"}
-      className="lw-frame size-full object-contain"
+      className="index-frame size-full object-contain"
     />
   );
 }
@@ -71,7 +70,7 @@ function Thumbnail({
       <img
         alt={name}
         ref={attach}
-        className="lw-frame size-full object-contain"
+        className="index-frame size-full object-contain"
       />
     );
   }
@@ -82,7 +81,7 @@ function Thumbnail({
       alt={name}
       fill
       sizes="(max-width: 639px) 46vw, 300px"
-      className="lw-frame object-contain"
+      className="index-frame object-contain"
     />
   );
 }
@@ -125,7 +124,9 @@ export function ImageGrid({
             {onChange && (
               <>
                 {i === 0 && (!profile || images.length > 1) && (
-                  <Badge variant="cover">Cover</Badge>
+                  <Badge variant="inverse" className="absolute bottom-2 left-2">
+                    Cover
+                  </Badge>
                 )}
                 <Button
                   variant="remove"
@@ -145,13 +146,13 @@ export function ImageGrid({
               className={`flex items-center gap-1 p-1.5 ${profile ? "absolute inset-x-0 bottom-0 justify-between" : ""}`}
             >
               {!profile && (
-                <span className="lw-mono flex-1 truncate">{image.name}</span>
+                <span className="index-mono flex-1 truncate">{image.name}</span>
               )}
               {images.length > 1 &&
                 [-1, 1].map((n) => (
                   <Button
                     key={n}
-                    variant={profile ? "slide" : "control"}
+                    variant={profile ? "overlay" : "control"}
                     className={
                       profile ? "size-7 disabled:invisible" : "size-7 shrink-0"
                     }
@@ -186,7 +187,7 @@ export function ImageSummary({
   profile?: boolean;
 }) {
   return (
-    <div className={`flex items-center gap-2 ${profile ? "helper-text" : ""}`}>
+    <div className={`flex items-center gap-2 ${profile ? "index-helper" : ""}`}>
       {profile ? (
         <span>
           {count} {count === 1 ? "image" : "images"}

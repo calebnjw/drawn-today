@@ -1,9 +1,8 @@
+import { Button, InputField } from "@calebnjw/index";
 import { RiEyeLine, RiEyeOffLine } from "@remixicon/react";
 import Form from "next/form";
 import { useActionState, useId, useState } from "react";
 import { useJournal } from "./journal-provider";
-import { Button } from "./ui/button";
-import { InputField } from "./ui/fields";
 
 export default function Login({
   onSuccess,
@@ -30,12 +29,12 @@ export default function Login({
 
   return (
     <Form
-      className="card mx-auto max-w-md gap-6 sm:p-8"
+      className="index-card mx-auto max-w-md gap-6 sm:p-8"
       action={submit}
       onChange={() => setError("")}
     >
       <div>
-        <Heading className="lw-display text-[40px] leading-[1.1]">
+        <Heading className="index-display text-[40px] leading-[1.1]">
           Sign in to Sketchbook
         </Heading>
         <p className="mt-3 text-body-md text-on-surface-muted">

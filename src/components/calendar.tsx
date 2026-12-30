@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@calebnjw/index";
 import {
   createContext,
   useCallback,
@@ -19,7 +20,6 @@ import {
 import { useRouter } from "next/navigation";
 import { label, shift } from "@/journal";
 import { useJournal } from "./journal-provider";
-import { Button } from "./ui/button";
 
 const arrow = "size-9 shrink-0";
 const navigationIcon = { size: 18, "aria-hidden": true };
@@ -127,8 +127,8 @@ export default function Calendar({ selected }: { selected?: string }) {
     return (
       <Button
         key={mobileSlot ?? key}
-        variant="day"
-        className="lw-mono @container min-h-12 min-w-0 flex-1 overflow-hidden px-4 py-1.5 sm:max-md:px-2"
+        variant="plain"
+        className="index-mono calendar-day @container min-h-12 min-w-0 flex-1 overflow-hidden px-4 py-1.5 sm:max-md:px-2"
         aria-label={label(key) + (submitted ? ", submitted" : "")}
         aria-pressed={key === date}
         aria-describedby={!mobile && hover === key ? tooltipId : undefined}
@@ -262,7 +262,7 @@ export default function Calendar({ selected }: { selected?: string }) {
         ref={tip}
         role="tooltip"
         hidden={!hover}
-        className="pointer-events-none fixed z-10 max-h-[75vh] max-w-[272px] lw-frame px-4 py-3 text-body-md wrap-anywhere text-on-surface max-sm:hidden"
+        className="pointer-events-none fixed z-10 max-h-[75vh] max-w-[272px] index-frame px-4 py-3 text-body-md wrap-anywhere text-on-surface max-sm:hidden"
       >
         {hover &&
           (calendar[hover] ??

@@ -1,3 +1,4 @@
+import { Badge, Button, TextareaField } from "@calebnjw/index";
 import Form from "next/form";
 import { useState } from "react";
 import type { Entry } from "@/journal";
@@ -8,9 +9,6 @@ import EntryContent from "./entry-content";
 import { ImageSummary } from "./image-tray";
 import { useJournal } from "./journal-provider";
 import ToolPicker from "./tool-picker";
-import { Badge } from "./ui/badge";
-import { Button } from "./ui/button";
-import { TextareaField } from "./ui/fields";
 
 function placeCaretAtEnd(field: HTMLTextAreaElement | null) {
   if (field) field.setSelectionRange(field.value.length, field.value.length);
@@ -40,7 +38,7 @@ export default function EditEntry({
   const { images } = draft;
   return (
     <Form {...editor.formProps}>
-      <header className="card-actions">
+      <header className="index-card-actions">
         <div className="flex items-center gap-2">
           <CheckInDate
             date={draft.date}
@@ -65,7 +63,7 @@ export default function EditEntry({
             }}
           />
           <span className="max-[468px]:sr-only">
-            <Badge variant="editing">Editing</Badge>
+            <Badge variant="accent">Editing</Badge>
           </span>
         </div>
         <div className="grid w-34 shrink-0 grid-cols-2 gap-2 max-[432px]:w-28 [&>button]:px-1">

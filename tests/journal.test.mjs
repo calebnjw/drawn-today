@@ -157,7 +157,7 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
     await fetch(origin + "/profile?page=2", { headers: { cookie } })
   ).text();
   assert.equal(html.match(/<article /g)?.length, 20);
-  const cardHeaders = html.match(/<header class="card-actions">.*?<\/header>/gs);
+  const cardHeaders = html.match(/<header class="index-card-actions">.*?<\/header>/gs);
   assert.equal(cardHeaders?.length, 20);
   for (const header of cardHeaders) {
     assert.match(header, /<a [^>]*><time [^>]*>.*?<\/time>.*?<\/a>/s);
@@ -377,7 +377,7 @@ test(
         assert.match(home, /Submit Check-in/);
         checkJournalFooter(home);
         assert.match(home, /<html[^>]*class="dark"/);
-        assert.match(home, /<header[^>]*lw-header/);
+        assert.match(home, /<header[^>]*index-header/);
         assert.doesNotMatch(home, /data-submitted="true"/);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         assert.match(home, /journal-brand[^>]*>.*?Drawn Today<\/a>/s);
@@ -388,7 +388,7 @@ test(
         assert.match(profile, /Sign in to Sketchbook/);
         checkJournalFooter(profile);
         assert.match(profile, /aria-current="page"[^>]*>.*?Profile<\/a>/s);
-        assert.match(profile, /<input[^>]*class="lw-input/);
+        assert.match(profile, /<input[^>]*class="index-input/);
         const past = await page("/journal/2020-02-29");
         checkJournalFooter(past);
         assert.match(past, /February 29, 2020/);

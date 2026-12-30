@@ -1,3 +1,4 @@
+import { Button, Checkbox, TextareaField } from "@calebnjw/index";
 import { imageTypes, selectionError } from "@/image-upload";
 import Form from "next/form";
 import { RiArrowRightLine, RiUploadLine } from "@remixicon/react";
@@ -15,8 +16,6 @@ import { label, type Entry } from "@/journal";
 import type { Draft } from "./draft";
 import ImageTray from "./image-tray";
 import ToolPicker from "./tool-picker";
-import { Button } from "./ui/button";
-import { Checkbox, TextareaField } from "./ui/fields";
 
 type Props = {
   draft: Draft;
@@ -130,6 +129,7 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
   ) : null;
   const promptChoice = assignment && (
     <Checkbox
+      labelClassName="max-[360px]:text-xs"
       form={formId}
       checked={custom}
       onChange={(e) => update({ custom: e.target.checked, unknown: false })}
@@ -162,8 +162,8 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
         }}
       />
       <Button
-        variant="upload"
-        className={entry ? "w-full py-2" : "sm:flex-1"}
+        variant="tonal"
+        className={entry ? "w-full" : "sm:flex-1"}
         onClick={() => picker.current?.click()}
       >
         <RiUploadLine size={16} aria-hidden="true" />
@@ -211,7 +211,7 @@ export default function Editor(props: Props) {
         className="flex w-full flex-1 flex-col items-center justify-center gap-5 pb-12 sm:gap-6 sm:pb-16"
       >
         {dateWarning}
-        <time className="lw-mono text-on-surface-muted" dateTime={date}>
+        <time className="index-mono text-on-surface-muted" dateTime={date}>
           {label(date)}
         </time>
         <div className="journal-prompt grid w-full grid-cols-1 place-items-center">
@@ -250,7 +250,7 @@ export default function Editor(props: Props) {
             </Button>
           </div>
           {!images.length && (
-            <small className="text-center helper-text">
+            <small className="text-center index-helper">
               Upload at least one image to submit.
             </small>
           )}

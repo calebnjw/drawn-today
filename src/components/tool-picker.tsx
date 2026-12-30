@@ -1,7 +1,6 @@
+import { Chip, InputField } from "@calebnjw/index";
 import { RiAddLine } from "@remixicon/react";
 import { useState } from "react";
-import { Chip } from "./ui/chip";
-import { InputField } from "./ui/fields";
 
 import type { ToolSelection } from "@/journal";
 import { useJournal } from "./journal-provider";
@@ -63,7 +62,7 @@ export default function ToolPicker({
   const addTool = adding ? (
     <InputField
       autoFocus
-      variant="compact"
+      className="w-32 flex-none"
       maxLength={80}
       aria-label="New tool"
       placeholder="Tool name…"

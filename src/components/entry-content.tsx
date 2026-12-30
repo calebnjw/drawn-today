@@ -61,7 +61,7 @@ export default function EntryContent({
       </div>
       <div className="flex flex-col gap-4">
         {children}
-        <div className="flex flex-col gap-1 helper-text">
+        <div className="flex flex-col gap-1 index-helper">
           {custom && assignment && (
             <p className="wrap-anywhere">
               {editor && editor.draft.date !== entry.date

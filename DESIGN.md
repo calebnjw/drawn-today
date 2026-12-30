@@ -1,6 +1,16 @@
-# Drawn Today · Lit Window
+# Drawn Today · Index
 
-[Lit Window](./src/app/lit-window.css) holds the theme tokens and reusable CSS patterns. [Tailwind](./tailwind.config.js) maps utilities to those variables so each component can use the same class in both themes. [Global styles](./src/app/globals.css) hold journal typography and layout. Start with the [shared controls](./src/components/ui) when building a new view.
+Drawn Today uses the private `@calebnjw/index` package. The [versioned archive](./vendor/calebnjw-index-0.1.0.tgz) and npm lockfile make the app installable without a separate source checkout or registry access for Index. Edit shared tokens, patterns and controls in the Index repository. Edit the journal's [styles](./src/app/globals.css), [font loading](./src/app/layout.tsx), [header](./src/components/header.tsx), [footer](./src/components/journal-footer.tsx) and page layouts here.
+
+## Using Index
+
+- Load `@calebnjw/index/tailwind.css` after Tailwind. It supplies the shared token and component CSS, the Tailwind adapter and border-box sizing. Use the variables in both themes.
+- Import React controls such as `Button`, `Chip`, `Badge`, `ThemeToggle` and `Dialog` from `@calebnjw/index`. The Next.js entry point `@calebnjw/index/next` provides `ButtonLink` and `EmbedGate`. Keep journal-specific compositions such as [tool tags](./src/components/tool-tags.tsx) in the app.
+- Supply the three Google font families and the local Naturalist font through `next/font`. Index prefers Naturalist for annotations and ships no font files. The calendar colors, date layout, logo, prompts, captions and Singapore clock belong to this project.
+
+## Updating the dependency
+
+Pack a new tagged release in the Index repository. Copy its archive into `vendor/` and run `npm install ./vendor/calebnjw-index-<version>.tgz` here. Remove the old archive and update this guide's link. Commit the new archive and both npm manifests together after the checks pass. Never edit the installed files under `node_modules`.
 
 ## Theme and color
 
@@ -34,10 +44,10 @@ Use the theme-aware lamplight text token for readable amber in Day mode. Reserve
 
 ## Shared patterns
 
-- Tailwind Preflight applies `box-sizing: border-box` globally. Keep this reset when using Lit Window in another project. Controls and images have fixed 3px corners. The logo and submitted day numbers are circular. Separate surfaces with hairlines and tonal changes. Avoid shadows and backdrop filters.
+- Controls and images have fixed 3px corners. The logo and submitted day numbers are circular. Separate surfaces with hairlines and tonal changes. Avoid shadows and backdrop filters.
 - Use `InputField` and `TextareaField` with `next/form`. Except for the floating prompt editor, text fields have 8px top padding, zero side and bottom padding, and a single underline. Use a 2px Signal underline for focus and Alert for invalid input. Draft forms keep their values until a successful save.
 - Use `next/link` for navigation. Underline prose links with a 4px offset. Pair numbered index links with the right arrow. Use only line variants from `@remixicon/react`, sized at 14px for compact controls, 16px for labeled controls and 18px for standalone icon buttons.
-- Frame drawings with `.lw-frame` to reserve a tonal background during loading. Use `EmbedGate` for optional third-party scripts with a descriptive fallback. The journal itself has no third-party embeds. The inline theme initializer uses the request nonce and runs before paint.
+- Frame drawings with `.index-frame` to reserve a tonal background during loading. Use `EmbedGate` for optional third-party scripts with a descriptive fallback. The journal itself has no third-party embeds. The inline theme initializer uses the request nonce and runs before paint.
 - Preserve keyboard focus, reduced motion and the documented exceptions for dynamic tooltip and drag positions. Run `npm run lint && npm run build && npm test` to check the implementation.
 
 The HTML in `screens` is historical reference material excluded from deployment.

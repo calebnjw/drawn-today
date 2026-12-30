@@ -1,3 +1,4 @@
+import { Button, InputField } from "@calebnjw/index";
 import Form from "next/form";
 import {
   closestCenter,
@@ -21,8 +22,6 @@ import {
 import { useOptimistic, useState, useTransition } from "react";
 import type { Tool, ToolAction } from "@/journal";
 import { useJournal } from "./journal-provider";
-import { Button } from "./ui/button";
-import { InputField } from "./ui/fields";
 
 const iconButton = "size-10 shrink-0 disabled:opacity-40";
 

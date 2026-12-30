@@ -1,55 +1,12 @@
 @import "tailwindcss" source("../");
-@import "./lit-window.css" layer(components);
+@import "@calebnjw/index/tailwind.css";
 
-@config "../../tailwind.config.js";
-
-@theme {
-  --text-label-sm: 0.75rem;
-  --text-label-sm--line-height: 1rem;
-  --text-label-sm--font-weight: 500;
-  --text-label-sm--letter-spacing: 0.2px;
-  --spacing-control-compact: 32px;
-  --text-body-md: 0.875rem;
-  --text-body-md--line-height: 1.25rem;
-  --text-body-sm: 0.75rem;
-  --text-body-sm--line-height: 1.125rem;
-}
-
-@layer base {
-  :focus-visible {
-    @apply outline-2 outline-offset-2 outline-signal;
-  }
-  a,
-  button,
-  summary {
-    border-radius: var(--radius-control);
-  }
-  button:enabled,
-  summary {
-    cursor: pointer;
-  }
-  button:disabled {
-    cursor: not-allowed;
-  }
-  p {
-    max-width: 66ch;
-  }
-  p a {
-    text-underline-offset: 4px;
-    text-decoration: underline 1px var(--color-hairline);
-  }
-  p a:hover {
-    text-decoration-color: var(--color-signal);
-  }
-  [role="alert"] {
-    @apply text-body-md text-alert wrap-anywhere;
-  }
+:root {
+  --color-submitted: #FFDD00;
+  --color-on-submitted: #2D2500;
 }
 
 @layer components {
-  :where(button, a).lw-control:not(.lw-mono) {
-    font-weight: 500;
-  }
   .shell-width {
     @apply w-full px-4 min-[1200px]:px-8;
   }
@@ -62,17 +19,8 @@
     line-height: 1.05;
     @apply text-balance wrap-anywhere;
   }
-  .card {
-    @apply flex w-full flex-col gap-4 rounded-control border border-hairline bg-surface-well p-4 sm:p-6;
-  }
-  .card-actions {
-    @apply flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-well px-4 py-3 sm:px-6;
-  }
   .actions {
     @apply grid w-full grid-cols-1 gap-3 *:w-full sm:grid-cols-2 sm:gap-4;
-  }
-  .helper-text {
-    @apply text-body-sm text-on-surface-muted;
   }
   .caption {
     font: 400 1.75rem/1.2 var(--font-annotation);
@@ -84,6 +32,9 @@
   }
   .journal-brand:hover {
     color: var(--color-signal);
+  }
+  .calendar-day {
+    @apply border border-transparent text-on-surface-muted enabled:hover:bg-surface-well enabled:hover:text-on-surface aria-pressed:border-signal aria-pressed:bg-surface-well aria-pressed:text-signal;
   }
   .calendar-number {
     @apply grid size-6 shrink-0 place-items-center;

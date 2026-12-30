@@ -1,3 +1,4 @@
+import { Button, Dialog } from "@calebnjw/index";
 import {
   useLayoutEffect,
   useMemo,
@@ -14,8 +15,6 @@ import {
 } from "@remixicon/react";
 import { label, shift } from "@/journal";
 import { useJournal } from "./journal-provider";
-import { Button } from "./ui/button";
-import { Dialog } from "./ui/dialog";
 
 const startColumns = [
   "col-start-1",
@@ -141,7 +140,7 @@ export default function CheckInDate({
         }}
       >
         <RiCalendarLine size={16} aria-hidden="true" />
-        <time dateTime={date} className="lw-mono whitespace-nowrap">
+        <time dateTime={date} className="index-mono whitespace-nowrap">
           <span className="max-[368px]:hidden">{label(date)}</span>
           <span className="min-[368px]:hidden">
             {compactDate.format(new Date(date))}
@@ -152,7 +151,7 @@ export default function CheckInDate({
         <div className="my-2 flex items-center">
           {navigate(-12, "Previous year", RiSkipLeftLine)}
           {navigate(-1, "Previous month", RiArrowLeftSLine)}
-          <span aria-live="polite" className="lw-mono flex-1 text-center">
+          <span aria-live="polite" className="index-mono flex-1 text-center">
             {monthLabel.format(new Date(month))}
           </span>
           {navigate(1, "Next month", RiArrowRightSLine)}
@@ -163,7 +162,7 @@ export default function CheckInDate({
             <span
               key={name}
               aria-hidden="true"
-              className="py-2 lw-mono text-on-surface-muted"
+              className="py-2 index-mono text-on-surface-muted"
             >
               {name}
             </span>
@@ -173,8 +172,8 @@ export default function CheckInDate({
             return (
               <Button
                 key={day}
-                variant={date === day ? "selectedDay" : "icon"}
-                className={`lw-mono h-10 disabled:opacity-35 ${i === 0 ? startColumns[offset] : ""}`}
+                variant={date === day ? "plain" : "icon"}
+                className={`index-mono h-10 aria-pressed:bg-signal aria-pressed:text-on-signal disabled:opacity-35 ${i === 0 ? startColumns[offset] : ""}`}
                 aria-label={
                   label(day) + (occupied ? ", already submitted" : "")
                 }
@@ -191,7 +190,7 @@ export default function CheckInDate({
             );
           })}
         </div>
-        <p className="mt-3 text-center helper-text">
+        <p className="mt-3 text-center index-helper">
           Future dates and days with other check-ins are unavailable.
         </p>
         <div className="mt-3 flex justify-between">

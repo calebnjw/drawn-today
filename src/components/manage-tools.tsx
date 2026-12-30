@@ -8,14 +8,14 @@ export default function ManageTools() {
   const [panel, setPanel] = useState<"initial" | "open" | "closed">("initial");
   const expanded = panel === "open";
   return (
-    <section className="card gap-0" aria-labelledby="manage-tools">
-      <h2 id="manage-tools" className="font-semibold">
+    <section className="index-card gap-0" aria-labelledby="manage-tools">
+      <h2 id="manage-tools" className="font-medium">
         <button
           type="button"
           aria-expanded={expanded}
           aria-controls="manage-tools-panel"
           onClick={() => setPanel(expanded ? "closed" : "open")}
-          className="group -my-2 flex w-full items-center justify-between gap-2 lw-control py-2 text-left hover:text-signal"
+          className="group -my-2 flex w-full items-center justify-between gap-2 index-control py-2 text-left hover:text-signal"
         >
           Manage Tools
           <RiArrowDownSLine
@@ -25,7 +25,7 @@ export default function ManageTools() {
           />
         </button>
       </h2>
-      <p className="mt-1 helper-text">
+      <p className="mt-1 index-helper">
         Drag to reorder. Renaming updates past entries. Archived tools stay on
         past entries and disappear from new check-ins.
       </p>

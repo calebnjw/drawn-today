@@ -2,16 +2,19 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import colors from "tailwindcss/colors";
-import config from "../tailwind.config.js";
+import config from "@calebnjw/index/tailwind.config.cjs";
 
 const palette = config.theme.extend.colors;
-const sheet = readFileSync("src/app/lit-window.css", "utf8");
+const sheet = readFileSync(
+  new URL(import.meta.resolve("@calebnjw/index/tokens.css")),
+  "utf8",
+);
 const utilities =
   /\b(?:accent|bg|border(?:-[xytrblse])?|caret|decoration|divide|fill|from|outline|ring(?:-offset)?|shadow|stroke|text|to|via)-([\w-]+)/g;
 const literal =
   /#[\da-f]{3,4}\b|#[\da-f]{6}(?:[\da-f]{2})?\b|\b(?:rgba?|hsla?|hwb|(?:ok)?l(?:ab|ch)|color)\(/i;
 
-test("Tailwind resolves each Lit Window color in both themes", () => {
+test("Tailwind resolves each Index color in both themes", () => {
   const light = sheet.match(/:root\s*\{([^}]+)\}/)[1];
   const dark = sheet.match(/\.dark\s*\{([^}]+)\}/)[1];
   for (const [name, value] of Object.entries(palette)) {
@@ -26,7 +29,21 @@ test("Tailwind resolves each Lit Window color in both themes", () => {
   assert.match(light, /--radius-image: 3px/);
 });
 
-test("UI colors and controls use Lit Window tokens", () => {
+test("journal branding and layouts stay out of the installed Index package", () => {
+  const root = new URL("./", import.meta.resolve("@calebnjw/index/tokens.css"));
+  for (const file of readdirSync(root, { recursive: true })) {
+    assert.doesNotMatch(file, /\.(?:woff2?|ttf|otf|svg|png|jpe?g)$/i);
+    if (!/\.(?:css|js|cjs)$/.test(file)) continue;
+    const code = readFileSync(new URL(file, root), "utf8");
+    assert.doesNotMatch(
+      code,
+      /Drawn Today|@\/|Asia\/Singapore|\.journal-|\.calendar-|--color-(?:on-)?submitted|\.shell-width\b|\.page\b/,
+      file,
+    );
+  }
+});
+
+test("UI colors and controls use Index tokens", () => {
   const errors = [];
   for (const file of readdirSync("src", { recursive: true })) {
     if (!/\.(?:tsx?|css)$/.test(file)) continue;
@@ -34,7 +51,10 @@ test("UI colors and controls use Lit Window tokens", () => {
     source.split("\n").forEach((line, index) => {
       const report = (value) => errors.push(`${file}:${index + 1} ${value}`);
       const raw = line.match(literal);
-      if (raw && file !== "app/lit-window.css") report(raw[0]);
+      const marker =
+        file === "app/globals.css" &&
+        /^\s*--color-(?:on-)?submitted: #[\da-f]{6};$/i.test(line);
+      if (raw && !marker) report(raw[0]);
       const shape = line.match(
         /\b(?:rounded-(?!control|image|dot|none)|shadow-|backdrop-blur)\S*/,
       );

@@ -1,8 +1,7 @@
+import { ExternalLink, TextPopover } from "@calebnjw/index";
 import { RiArrowRightUpLine, RiArrowUpSLine } from "@remixicon/react";
 import { journalTimeZone } from "@/journal";
-import { ExternalLink } from "./ui/button";
 import { Clock } from "./ui/clock";
-import { TextPopover } from "./ui/text-popover";
 
 function Credits() {
   return (
@@ -63,7 +62,7 @@ function Credits() {
 
 export default function JournalFooter() {
   return (
-    <footer className="lw-footer text-on-surface-muted">
+    <footer className="index-footer text-on-surface-muted">
       <div className="shell-width flex items-center justify-between">
         <span className="text-body-sm tabular-nums">
           Singapore, <Clock timeZone={journalTimeZone} />

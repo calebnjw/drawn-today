@@ -12,7 +12,7 @@ Use a separate Supabase project for development to keep test submissions out of 
 
 - `/` shows today's prompt or submitted drawing. `/journal/YYYY-MM-DD` opens a past day directly. `/profile` opens the owner workspace.
 - Unsubmitted images, subjects and tools stay in memory during in-app navigation. Reloading the page or closing the tab clears them.
-- Shared controls live in [src/components/ui](./src/components/ui). The [Lit Window guide](./DESIGN.md) describes the [theme tokens and patterns](./src/app/lit-window.css) and [journal styles](./src/app/globals.css).
+- Shared tokens and controls come from the versioned `@calebnjw/index` package. See the [Index integration guide](./DESIGN.md) for upgrades and [journal styles](./src/app/globals.css) for project-specific layout and branding.
 - The app opens in Night mode. Use the Day or Night toggle beside Profile to switch themes. Your browser remembers the choice across visits.
 
 ## Supabase and Vercel

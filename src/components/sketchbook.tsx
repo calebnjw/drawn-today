@@ -1,3 +1,4 @@
+import { Button } from "@calebnjw/index";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
@@ -5,7 +6,6 @@ import { cookie } from "@/server/session";
 import { snapshot } from "@/server/supabase";
 import type { JournalView } from "@/journal";
 import Form from "next/form";
-import { Button } from "./ui/button";
 import Calendar from "./calendar";
 import JournalProvider from "./journal-provider";
 

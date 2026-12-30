@@ -1,4 +1,6 @@
 "use client";
+import { Badge, Button } from "@calebnjw/index";
+import { ButtonLink } from "@calebnjw/index/next";
 import {
   RiArrowLeftLine,
   RiArrowRightLine,
@@ -12,9 +14,7 @@ import { useJournal } from "./journal-provider";
 import ManageTools from "./manage-tools";
 import Login from "./login";
 import EntryContent from "./entry-content";
-import { Badge } from "./ui/badge";
-import { Button, ButtonLink } from "./ui/button";
-import { Tags } from "./ui/chip";
+import { ToolTags } from "./tool-tags";
 
 const EditEntry = lazy(() => import("./edit-entry"));
 
@@ -30,7 +30,7 @@ function EntryDate({ date }: { date: string }) {
     >
       <time
         dateTime={date}
-        className="lw-mono lw-link group-hover:decoration-signal"
+        className="index-mono index-link group-hover:decoration-signal"
       >
         {label(date)}
       </time>
@@ -50,7 +50,7 @@ const Submission = memo(function Submission({
 }) {
   return (
     <>
-      <header className="card-actions">
+      <header className="index-card-actions">
         <EntryDate date={entry.date} />
         <Button
           compact
@@ -64,7 +64,7 @@ const Submission = memo(function Submission({
       </header>
       <EntryContent entry={entry} eagerCover={eagerCover}>
         <h3 className="caption">{entry.prompt}</h3>
-        <Tags tools={entry.tools} />
+        <ToolTags tools={entry.tools} />
       </EntryContent>
     </>
   );
@@ -108,7 +108,7 @@ function Pagination({
       className="flex items-center justify-between gap-2"
     >
       {link(page - 1, "Previous")}
-      <span className="lw-mono">
+      <span className="index-mono">
         Page {page} of {pages}
       </span>
       {link(page + 1, "Next")}
@@ -156,10 +156,10 @@ export default function Profile() {
       <ManageTools />
       <div id="submissions" className="mt-4 scroll-mt-6">
         <div className="flex items-center gap-2">
-          <h2 className="lw-display text-4xl">Submissions</h2>
+          <h2 className="index-display text-4xl">Submissions</h2>
           <Badge>{total}</Badge>
         </div>
-        <small className="helper-text tabular-nums">
+        <small className="index-helper tabular-nums">
           Prompt follow rate ·{" "}
           {eligible
             ? Math.round((100 * followed) / eligible) +
@@ -178,7 +178,7 @@ export default function Profile() {
         </p>
       )}
       {list.map((entry, index) => (
-        <article key={entry.date} className="lw-frame bg-surface">
+        <article key={entry.date} className="index-frame bg-surface">
           {editing?.date === entry.date ? (
             <Suspense
               fallback={<Submission entry={entry} eagerCover={index === 0} />}

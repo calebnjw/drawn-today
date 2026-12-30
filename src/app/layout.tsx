@@ -1,4 +1,5 @@
 import "./globals.css";
+import { themeScript } from "@calebnjw/index";
 import { Suspense, type ReactNode } from "react";
 import { headers } from "next/headers";
 import {
@@ -37,21 +38,6 @@ export const metadata = {
   title: { default: "Drawn Today", template: "%s · Drawn Today" },
   description: "A daily drawing prompt and sketchbook journal.",
 };
-
-// Apply saved Day mode before first paint. A missing preference always means Night.
-const themeScript = `
-  (() => {
-    function syncTheme() {
-      let theme;
-      try { theme = localStorage.getItem("theme"); } catch {}
-      document.documentElement.classList.toggle("dark", theme !== "light");
-    }
-    syncTheme();
-    window.addEventListener("storage", (event) => {
-      if (event.key === "theme" || event.key === null) syncTheme();
-    });
-  })();
-`;
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
