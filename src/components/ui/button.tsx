@@ -23,15 +23,18 @@ const styles = {
     dark:bg-dark-surface-container-low dark:not-disabled:hover:border-dark-outline dark:not-disabled:hover:bg-dark-surface-container-high dark:disabled:bg-dark-surface-container`,
   slide: `${overlay} hover:bg-light-surface-container-low dark:hover:border-dark-outline dark:hover:bg-dark-surface-container-high`,
   remove: `${overlay} hover:bg-light-error hover:text-light-on-error dark:hover:bg-dark-error dark:hover:text-dark-on-error`,
-  icon: `rounded-sm text-light-on-surface-variant enabled:hover:bg-light-surface-container-low enabled:hover:text-light-on-surface
-    dark:text-dark-on-surface-variant dark:enabled:hover:bg-dark-surface-container-high dark:enabled:hover:text-dark-on-surface`,
+  icon: `rounded-sm text-light-on-surface-variant not-disabled:hover:bg-light-surface-container-low enabled:hover:text-light-on-surface
+    dark:text-dark-on-surface-variant dark:not-disabled:hover:bg-dark-surface-container-high dark:enabled:hover:text-dark-on-surface
+    aria-[current=page]:text-light-primary dark:aria-[current=page]:text-dark-primary`,
+  selectedDay:
+    "rounded-sm bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary",
   text: "text-xs text-light-primary enabled:hover:underline dark:text-dark-primary",
   link: "py-2 underline-offset-4 hover:underline",
 };
 
 type Variant = keyof typeof styles;
 function classes(variant: Variant, extra: string, compact = false) {
-  const size = compact ? "h-[30px] rounded-sm px-3 py-0 text-xs" : "";
+  const size = compact ? "h-control-compact rounded-sm px-3 py-0 text-xs" : "";
   return `inline-flex items-center justify-center font-medium transition-colors motion-reduce:transition-none ${styles[variant]} ${size} ${extra}`;
 }
 
@@ -57,7 +60,7 @@ export function ButtonLink({
   compact = false,
   ...props
 }: ComponentProps<typeof Link> & {
-  variant?: "primary" | "control";
+  variant?: "primary" | "control" | "icon";
   compact?: boolean;
 }) {
   return <Link {...props} className={classes(variant, className, compact)} />;

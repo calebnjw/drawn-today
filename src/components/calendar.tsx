@@ -68,7 +68,12 @@ function MobileDayLabel({
         { transform: `translateX(${date > from ? 10 : -10}px)`, opacity: 0.25 },
         { transform: "translateX(0)", opacity: 1 },
       ],
-      { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      {
+        duration: 200,
+        easing: getComputedStyle(node)
+          .getPropertyValue("--ease-surface-enter")
+          .trim(),
+      },
     );
     return () => animation.cancel();
   }, [date, remember, slot]);
@@ -101,8 +106,10 @@ export default function Calendar({
   }
   function position(x: number, y: number) {
     if (!tip.current) return;
-    tip.current.style.left = Math.min(x + 14, window.innerWidth - 288) + "px";
-    tip.current.style.top = y + 18 + "px";
+    // eslint-disable-next-line no-restricted-syntax -- Follow pointer and keyboard coordinates.
+    const style = tip.current.style;
+    style.left = Math.min(x + 14, window.innerWidth - 288) + "px";
+    style.top = y + 18 + "px";
   }
   function day(key: string, mobileSlot?: number) {
     const mobile = mobileSlot !== undefined;

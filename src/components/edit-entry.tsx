@@ -4,10 +4,12 @@ import CheckInDate from "./check-in-date";
 import { useEntryForm } from "./check-in-form";
 import { createDraft } from "./draft";
 import EntryContent from "./entry-content";
+import { ImageSummary } from "./image-tray";
 import { useJournal } from "./journal-provider";
 import ToolPicker from "./tool-picker";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
+import { TextareaField } from "./ui/fields";
 
 export default function EditEntry({
   entry,
@@ -88,17 +90,11 @@ export default function EditEntry({
           <>
             {editor.uploadButton}
             {images.length ? (
-              <div className="flex items-center justify-between text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                <span>
-                  {images.length} {images.length === 1 ? "image" : "images"}
-                </span>
-                <Button
-                  variant="text"
-                  onClick={() => editor.update({ images: [] })}
-                >
-                  Clear all
-                </Button>
-              </div>
+              <ImageSummary
+                profile
+                count={images.length}
+                onClear={() => editor.update({ images: [] })}
+              />
             ) : (
               <small className="text-center text-body-sm">
                 Upload at least one image to save.
@@ -107,11 +103,10 @@ export default function EditEntry({
           </>
         }
       >
-        <textarea
+        <TextareaField
+          variant="caption"
           {...editor.subjectProps}
-          rows={1}
           placeholder="What did you draw?"
-          className="caption field-sizing-content w-full resize-none bg-transparent p-0 shadow-[0_1px_0] shadow-light-outline-variant focus:shadow-light-primary dark:shadow-dark-outline-variant dark:focus:shadow-dark-primary"
         />
         <ToolPicker
           selected={draft.tools}

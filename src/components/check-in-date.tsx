@@ -9,13 +9,23 @@ import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
   RiCalendarLine,
-  RiCloseLine,
   RiSkipLeftLine,
   RiSkipRightLine,
 } from "@remixicon/react";
 import { label, shift } from "@/journal";
 import { useJournal } from "./journal-provider";
 import { Button } from "./ui/button";
+import { Dialog } from "./ui/dialog";
+
+const startColumns = [
+  "col-start-1",
+  "col-start-2",
+  "col-start-3",
+  "col-start-4",
+  "col-start-5",
+  "col-start-6",
+  "col-start-7",
+];
 
 const monthLabel = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -138,22 +148,7 @@ export default function CheckInDate({
           </span>
         </time>
       </Button>
-      <dialog
-        ref={dialog}
-        aria-label="Change check-in date"
-        className="m-auto w-[min(22rem,100%-2rem)] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-4 text-light-on-surface shadow-lg backdrop:bg-light-on-surface/35 dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface"
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Change check-in date</h2>
-          <Button
-            variant="icon"
-            className="size-9"
-            aria-label="Close"
-            onClick={() => dialog.current?.close()}
-          >
-            <RiCloseLine size={18} aria-hidden="true" />
-          </Button>
-        </div>
+      <Dialog ref={dialog} variant="panel" label="Change check-in date">
         <div className="my-2 flex items-center">
           {navigate(-12, "Previous year", RiSkipLeftLine)}
           {navigate(-1, "Previous month", RiArrowLeftSLine)}
@@ -178,9 +173,8 @@ export default function CheckInDate({
             return (
               <Button
                 key={day}
-                variant="icon"
-                className="counter h-10 aria-pressed:bg-light-primary aria-pressed:text-light-on-primary disabled:opacity-35 dark:aria-pressed:bg-dark-primary dark:aria-pressed:text-dark-on-primary"
-                style={i === 0 ? { gridColumnStart: offset + 1 } : undefined}
+                variant={date === day ? "selectedDay" : "icon"}
+                className={`counter h-10 disabled:opacity-35 ${i === 0 ? startColumns[offset] : ""}`}
                 aria-label={
                   label(day) + (occupied ? ", already submitted" : "")
                 }
@@ -197,7 +191,7 @@ export default function CheckInDate({
             );
           })}
         </div>
-        <p className="mt-3 text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p className="mt-3 text-center helper-text">
           Future dates and days with other check-ins are unavailable.
         </p>
         <div className="mt-3 flex justify-between">
@@ -216,7 +210,7 @@ export default function CheckInDate({
             Today
           </Button>
         </div>
-      </dialog>
+      </Dialog>
     </>
   );
 }

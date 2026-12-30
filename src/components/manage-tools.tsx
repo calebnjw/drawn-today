@@ -25,7 +25,7 @@ export default function ManageTools() {
           />
         </button>
       </h2>
-      <p className="mt-1 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <p className="mt-1 helper-text">
         Drag to reorder. Renaming updates past entries. Archived tools stay on
         past entries and disappear from new check-ins.
       </p>

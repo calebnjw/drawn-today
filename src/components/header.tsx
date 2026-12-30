@@ -7,7 +7,7 @@ import logo from "../../images/logo_calendar_painted_circle.jpg";
 import { validDate } from "@/journal";
 import Calendar from "./calendar";
 import { useJournal } from "./journal-provider";
-import { Button } from "./ui/button";
+import { Button, ButtonLink } from "./ui/button";
 
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle("dark");
@@ -34,7 +34,7 @@ export default function Header() {
       <header className="flex h-14 items-center justify-between gap-2 px-4 wide:px-8">
         <Link
           href="/"
-          className="inline-flex shrink-0 items-center gap-2 text-headline-md transition-colors hover:text-light-primary max-[360px]:gap-1 max-[360px]:text-[17px] dark:hover:text-dark-primary"
+          className="inline-flex shrink-0 items-center gap-2 text-headline-md transition-colors hover:text-light-primary max-[360px]:gap-1 max-[360px]:text-headline-compact dark:hover:text-dark-primary"
         >
           <span className="size-8 overflow-hidden rounded-[25%]">
             <Image
@@ -72,14 +72,15 @@ export default function Header() {
               <span className="sr-only">Switch to light mode</span>
             </span>
           </Button>
-          <Link
+          <ButtonLink
+            variant="icon"
             href="/profile"
             aria-label="Open Profile"
             aria-current={profile ? "page" : undefined}
-            className="grid size-9 place-items-center rounded-sm text-light-on-surface-variant hover:bg-light-surface-container-low aria-[current=page]:text-light-primary dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high dark:aria-[current=page]:text-dark-primary"
+            className="size-9"
           >
             <RiUserSmileLine size={22} aria-hidden="true" />
-          </Link>
+          </ButtonLink>
         </nav>
       </header>
       {!profile && (

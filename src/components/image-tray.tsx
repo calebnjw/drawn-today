@@ -178,18 +178,40 @@ export function ImageGrid({
   );
 }
 
+export function ImageSummary({
+  count,
+  onClear,
+  profile = false,
+}: {
+  count: number;
+  onClear: () => void;
+  profile?: boolean;
+}) {
+  return (
+    <div className={`flex items-center gap-2 ${profile ? "helper-text" : ""}`}>
+      {profile ? (
+        <span>
+          {count} {count === 1 ? "image" : "images"}
+        </span>
+      ) : (
+        <>
+          Uploaded images <Badge>{count}</Badge>
+        </>
+      )}
+      <Button variant="text" className="ml-auto" onClick={onClear}>
+        Clear all
+      </Button>
+    </div>
+  );
+}
+
 export default function ImageTray({ images, onChange }: TrayProps) {
   return (
     <section
       className="flex w-full flex-col gap-1 text-xs font-medium"
       aria-label="Uploaded images"
     >
-      <div className="flex items-center gap-2">
-        Uploaded images <Badge>{images.length}</Badge>
-        <Button variant="text" className="ml-auto" onClick={() => onChange([])}>
-          Clear all
-        </Button>
-      </div>
+      <ImageSummary count={images.length} onClear={() => onChange([])} />
       <ImageGrid images={images} onChange={onChange} />
     </section>
   );

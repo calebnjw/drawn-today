@@ -23,6 +23,10 @@
   --text-headline-md--line-height: 1.75rem;
   --text-headline-md--font-weight: 600;
   --text-headline-md--letter-spacing: -0.2px;
+  --text-prompt-display: 76px;
+  --text-headline-compact: 17px;
+  --text-label-md: 13px;
+  --spacing-control-compact: 30px;
   --text-prompt-lg: 2.75rem;
   --text-prompt-lg--line-height: 3.375rem;
   --text-prompt-mobile: 1.875rem;
@@ -68,6 +72,12 @@
   }
   .field {
     @apply border border-light-outline-variant bg-light-surface-container-lowest placeholder:text-light-outline focus:border-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest dark:placeholder:text-dark-outline dark:focus:border-dark-primary;
+  }
+  .field:not(:focus) {
+    @apply hover:border-light-outline contrast-more:border-light-outline dark:hover:border-dark-outline dark:contrast-more:border-dark-outline;
+  }
+  .helper-text {
+    @apply text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant;
   }
   .actions {
     @apply flex w-full flex-col gap-2 sm:flex-row sm:gap-4;

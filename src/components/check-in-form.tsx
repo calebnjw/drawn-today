@@ -7,7 +7,7 @@ import type { Draft } from "./draft";
 import ImageTray from "./image-tray";
 import ToolPicker from "./tool-picker";
 import { Button } from "./ui/button";
-import { Checkbox } from "./ui/fields";
+import { Checkbox, TextareaField } from "./ui/fields";
 
 type Props = {
   draft: Draft;
@@ -169,14 +169,24 @@ export default function Editor(props: Props) {
     promptChoice,
     uploadButton,
   } = useEntryForm(props);
+  // Textareas match :focus-visible even on pointer focus and autofocus.
+  // Keep the prompt borderless while typing, but show the ring on keyboard entry.
+  const [showFocus, setShowFocus] = useState(false);
   return (
     <form
       className="flex w-full max-w-5xl flex-1 flex-col items-center gap-4 sm:gap-8"
       onSubmit={submit}
     >
-      <section className="flex w-full flex-1 flex-col items-center justify-center gap-4 py-4 sm:gap-6 sm:py-8">
+      <section
+        className="flex w-full flex-1 flex-col items-center justify-center gap-4 py-4 sm:gap-6 sm:py-8"
+        onPointerDownCapture={() => setShowFocus(false)}
+        onKeyDownCapture={(event) => {
+          if (event.key === "Tab" || (event.key === " " && !custom))
+            setShowFocus(true);
+        }}
+      >
         {dateWarning}
-        <div className="grid w-full grid-cols-1 place-items-center text-center font-prompt text-4xl leading-tight text-light-on-surface dark:text-dark-on-surface text-balance wrap-anywhere sm:text-6xl lg:text-[76px]">
+        <div className="grid w-full grid-cols-1 place-items-center text-center font-prompt text-4xl leading-tight text-light-on-surface dark:text-dark-on-surface text-balance wrap-anywhere sm:text-6xl lg:text-prompt-display">
           <h1
             aria-hidden={custom}
             className="col-start-1 row-start-1 transition-opacity duration-240 ease-surface-enter aria-hidden:pointer-events-none aria-hidden:opacity-0 motion-reduce:transition-none"
@@ -184,11 +194,12 @@ export default function Editor(props: Props) {
             {assignment}
           </h1>
           {custom && (
-            <textarea
+            <TextareaField
+              variant="prompt"
               {...subjectProps}
               autoFocus
-              rows={1}
-              className="col-start-1 row-start-1 -my-[0.125em] field-sizing-content w-full resize-none appearance-none border-0 bg-transparent px-2 py-[0.125em] text-center caret-current outline-none transition-opacity duration-240 ease-surface-enter motion-reduce:transition-none starting:opacity-0"
+              onBlur={() => setShowFocus(true)}
+              className={`col-start-1 row-start-1 transition-opacity duration-240 ease-surface-enter motion-reduce:transition-none starting:opacity-0 ${showFocus ? "" : "outline-hidden"}`}
             />
           )}
         </div>
@@ -215,7 +226,7 @@ export default function Editor(props: Props) {
             </Button>
           </div>
           {!images.length && (
-            <small className="text-center text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <small className="text-center helper-text">
               Upload at least one image to submit today&apos;s check-in.
             </small>
           )}

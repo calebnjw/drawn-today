@@ -150,7 +150,7 @@ export default function Profile() {
           <h1 className="text-headline-lg">Submissions</h1>
           <Badge>{total}</Badge>
         </div>
-        <small className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <small className="helper-text">
           Prompt follow rate ·{" "}
           {eligible
             ? Math.round((100 * followed) / eligible) +

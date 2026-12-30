@@ -4,30 +4,35 @@ Use flat surfaces, 1px hairlines and tonal steps to separate controls and cards.
 
 The [Tailwind config](./tailwind.config.js) defines the light and dark palettes. Pair light utilities with their `dark:` variants. The [global stylesheet](./src/app/globals.css) loads the config and defines shared typography, fields, cards and keyboard focus styles.
 
-## Dark palette
+## Palette roles
 
-| Role | Fill | Ink |
+Use the palette names below with the appropriate theme prefix. Keep color values in the Tailwind config.
+
+| Use | Dark fill | Dark ink |
 | --- | --- | --- |
-| Background, surface, surface dim | `#101416` | `#E0E3E5` |
-| Surface container lowest · inputs, wells, secondary buttons | `#0B0F11` | `#E0E3E5` |
-| Surface container low · cards, chips, days, empty state | `#181C1E` | `#E0E3E5` |
-| Surface container · disabled navigation | `#1C2022` | `#E0E3E5` |
-| Surface container high · hover and selected day | `#272B2D` | `#E0E3E5` |
-| Surface container highest | `#313538` | `#E0E3E5` |
-| Surface bright | `#363A3C` | `#E0E3E5` |
-| Primary · selected tools and submit | `#80D1F3` | `#003545` |
-| Primary container · submit hover | `#007190` | `#CAEDFF` |
-| Secondary · upload hover | `#B5DECC` | `#10372B` |
-| Secondary container · upload | `#32574A` | `#C8F2DF` |
-| Tertiary · submitted dates and Cover | `#FFDD00` | `#2D2500` |
-| Tertiary container · counts and Editing | `#6D5E00` | `#FFF3A3` |
-| Error · remove hover | `#FFB4AB` | `#690005` |
-| Error container | `#93000A` | `#FFDAD6` |
-| Inverse surface · slide counter | `#E0E3E5` | `#2D3133` |
+| Page | `surface` | `on-surface` |
+| Inputs, wells, secondary buttons | `surface-container-lowest` | `on-surface` |
+| Cards, chips, days, empty state | `surface-container-low` | `on-surface` |
+| Disabled navigation | `surface-container` | `on-surface` |
+| Hover and selected day in the date strip | `surface-container-high` | `on-surface` or `primary` |
+| Selected tools, selected date in the picker, submit | `primary` | `on-primary` |
+| Submit hover | `primary-container` | `on-primary-container` |
+| Upload | `secondary-container` | `on-secondary-container` |
+| Upload hover | `secondary` | `on-secondary` |
+| Submitted dates and Cover | `tertiary` | `on-tertiary` |
+| Counts and Editing | `tertiary-container` | `on-tertiary-container` |
+| Remove hover | `error` | `on-error` |
+| Slide counter | `inverse-surface` | `inverse-on-surface` |
 
-Use muted ink `#BEC8CE` for helper text and weekday labels, outline variant `#3F484D` for hairlines, and outline `#899297` for hover borders, dashed borders and focus rings. Inverse primary is `#007190`.
+Use `on-surface-variant` for helper text and weekday labels, `outline-variant` for hairlines, and `outline` for hover borders, dashed borders and dark focus rings. Fields use stronger borders when the user requests more contrast.
 
-The calendar tooltip uses a dark `#181C1E` surface, a light `#BEC8CE` hairline, `#E0E3E5` prompt text and a sky teal `#80D1F3` tools line. Keep the same styling for pointer hover and keyboard focus.
+The calendar tooltip shows the saved subject, scheduled prompt or fallback message. Use the same styles for pointer hover and keyboard focus. In dark mode use `surface-container-low` with an `on-surface-variant` hairline and `on-surface` text.
+
+## Shared controls
+
+Start with [the UI components](./src/components/ui) and keep page layout in the calling feature. Use `.helper-text` for small muted copy. Preserve the shared keyboard focus indicator. The daily subject override shares the prompt’s type, centering and line height, including during the crossfade. Keep it borderless on pointer activation and autofocus.
+
+Use classes for static styles. Document runtime positioning exceptions next to the affected code. Lint checks inline styles and the test suite checks color literals and palette utilities in `src`. The HTML in `screens` is reference material excluded from deployment.
 
 ## Theme controls
 
