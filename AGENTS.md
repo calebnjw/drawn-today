@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Component reuse
+
+Check `src/components` and `src/components/ui` before building a control. Reuse or extend an existing component when its behavior fits. Keep shared controls small and give them clear props. Keep page-specific copy and layout in the feature that uses them.

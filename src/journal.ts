@@ -1,3 +1,5 @@
+export const journalTimeZone = "Asia/Singapore";
+
 export type Tool = { id: string; name: string; active: boolean };
 export type ToolSelection =
   { id: string; restore?: boolean } | { name: string };

@@ -26,6 +26,7 @@ const styles = {
   icon: `rounded-sm text-light-on-surface-variant enabled:hover:bg-light-surface-container-low enabled:hover:text-light-on-surface
     dark:text-dark-on-surface-variant dark:enabled:hover:bg-dark-surface-container-high dark:enabled:hover:text-dark-on-surface`,
   text: "text-xs text-light-primary enabled:hover:underline dark:text-dark-primary",
+  link: "py-2 underline-offset-4 hover:underline",
 };
 
 type Variant = keyof typeof styles;
@@ -55,4 +56,18 @@ export function ButtonLink({
   ...props
 }: ComponentProps<typeof Link>) {
   return <Link {...props} className={classes("primary", className)} />;
+}
+
+export function ExternalLink({
+  className = "",
+  ...props
+}: Omit<ComponentProps<"a">, "target" | "rel"> & { href: string }) {
+  return (
+    <a
+      {...props}
+      target="_blank"
+      rel="noopener"
+      className={classes("link", className)}
+    />
+  );
 }
