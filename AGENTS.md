@@ -8,9 +8,31 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Feature branches and worktrees
+## Git Workflow (Worktrees)
 
-Before starting each new feature, create a dedicated Git worktree with a new branch based on the latest `main` unless the user specifies another base. Make and test all feature changes in that worktree. Reuse it for follow-up work on the same feature and leave other checkouts untouched.
+**Never edit files or commit directly in the main repository directory or on the `main` branch.** Use the main checkout only to update the base, manage worktrees, and merge completed work.
+
+Every feature, fix, or task gets its own isolated Git worktree and branch. Use `feat/`, `fix/`, or `ai/` as appropriate. Replace the placeholders and use the same branch name throughout.
+
+1. From the main repository directory, update the base branch.
+
+   `git switch main && git pull`
+
+2. Create a worktree in a sibling directory with a new branch.
+
+   `git worktree add ../<repo-name>-<task-slug> -b feat/<task-slug>`
+
+3. Run `cd ../<repo-name>-<task-slug>` and perform **all file reads, edits, tests, and commits** there. Keep every change and commit scoped to this task. Reuse the worktree for follow-ups while the task is open and leave other checkouts untouched.
+
+4. Install dependencies with `npm ci` in a fresh worktree. Before finishing, run `npm run lint && npm run build && npm test` there and verify that everything passes. The tests require a production build.
+
+5. Return to the main repository directory to merge and push, or push the task branch and open a pull request.
+
+   `git switch main && git pull && git merge --no-ff feat/<task-slug> && git push`
+
+6. Once the branch is merged and local `main` is up to date, remove the worktree and delete the merged branch.
+
+   `git worktree remove ../<repo-name>-<task-slug> && git branch -d feat/<task-slug>`
 
 ## Component reuse
 
