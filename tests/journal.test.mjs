@@ -107,6 +107,12 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
     await fetch(origin + "/profile?page=2", { headers: { cookie } })
   ).text();
   assert.equal(html.match(/<article /g)?.length, 20);
+  // Only the first cover has a requestable URL before viewport observation.
+  const thumbnails = html.match(/<img [^>]*%2Fapi%2Fimages%2F[^>]*>/g);
+  assert.equal(thumbnails?.length, 1);
+  assert.match(thumbnails[0], /loading="eager"/);
+  assert.match(thumbnails[0], /w=256&amp;q=75 1x/);
+  assert.match(thumbnails[0], /w=384&amp;q=75 2x/);
   assert.match(html, /href="\/profile#submissions"/);
   assert.match(html, /href="\/profile\?page=3#submissions"/);
   assert.match(html, /75% \(30 of 40\)/);
@@ -171,7 +177,15 @@ test(
   { timeout: 20000 },
   async (t) => {
     const { env, email, password, db } = await journalBackend(t);
-    const { origin, url, post, signIn } = await startJournal(t, env);
+    const cache = mkdtempSync(join(tmpdir(), "journal-cache-"));
+    t.after(() => rmSync(cache, { recursive: true, force: true }));
+    const purgeLog = join(cache, "purges.jsonl");
+    writeFileSync(purgeLog, "");
+    const { origin, url, post, signIn } = await startJournal(t, {
+      ...env,
+      TEST_PURGE_LOG: purgeLog,
+      NODE_OPTIONS: `${env.NODE_OPTIONS ?? ""} --import=./tests/vercel-cache.mjs`,
+    });
     const get = async (query = "") => (await fetch(url + query)).json();
     const page = async (path, cookie = "") => {
       const response = await fetch(origin + path, { headers: { cookie } });
@@ -516,10 +530,9 @@ test(
         assert.equal((await refresh(current.version)).status, 304);
         assert.equal(images[0].format, "avif");
         const imagePath = "/api/images/" + images[0].id + ".avif";
-        assert.equal(
-          (await fetch(origin + imagePath)).headers.get("content-type"),
-          "image/avif",
-        );
+        const source = await fetch(origin + imagePath);
+        assert.equal(source.headers.get("content-type"), "image/avif");
+        assert.equal(source.headers.get("cache-control"), "private, no-cache");
         const avif = await fetch(
           origin +
             "/_next/image?url=" +
@@ -528,6 +541,11 @@ test(
           { headers: { accept: "image/avif,image/webp" } },
         );
         assert.equal(avif.headers.get("content-type"), "image/avif");
+        assert.match(avif.headers.get("cache-control"), /max-age=14400\b/);
+        const repeat = await fetch(avif.url, {
+          headers: { accept: "image/avif,image/webp" },
+        });
+        assert.equal(repeat.headers.get("x-nextjs-cache"), "HIT");
         const info = await sharp(await avif.arrayBuffer()).metadata();
         assert.equal(info.mediaType, "image/avif");
         assert.ok(info.width <= 256);
@@ -589,6 +607,9 @@ test(
         entry.set("revision", published.revision);
       },
     );
+    const removedPath =
+      "/api/images/" + (await get()).entries[today].images[0].id + ".avif";
+    assert.equal((await fetch(origin + removedPath)).status, 200);
     upload(jpeg);
     const stale = new URLSearchParams({
       date: today,
@@ -599,9 +620,11 @@ test(
     assert.equal((await post(stale, cookie)).status, 409);
     entry.set("images", images[0].id);
 
+    assert.equal(readFileSync(purgeLog, "utf8"), "");
     entry.set("prompt", "Open sky");
     assert.equal((await post(entry)).status, 401);
     assert.equal((await post(entry, cookie)).status, 200);
+    assert.equal((await fetch(origin + removedPath)).status, 404);
     assert.equal((await get()).entries[today].prompt, "Open sky");
     assert.deepEqual((await get()).entries[today].tools, ["Film"]);
     await t.test(
@@ -674,6 +697,11 @@ test(
         );
       },
     );
+    // Moving a check-in must retain cached images that are still linked.
+    assert.deepEqual(JSON.parse(readFileSync(purgeLog, "utf8")), {
+      paths: [removedPath],
+      options: { revalidationDeadlineSeconds: 0 },
+    });
     assert.equal(
       (await post(new URLSearchParams({ action: "logout" }), cookie)).status,
       200,

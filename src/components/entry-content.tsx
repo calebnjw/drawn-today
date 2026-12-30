@@ -20,11 +20,13 @@ function SaveTime({ label, value }: { label: string; value: string | null }) {
 
 export default function EntryContent({
   entry,
+  eagerCover,
   editor,
   imageControls,
   children,
 }: {
   entry: Entry;
+  eagerCover?: boolean;
   editor?: ReturnType<typeof useEntryForm>;
   imageControls?: ReactNode;
   children: ReactNode;
@@ -41,6 +43,7 @@ export default function EntryContent({
         {images.length > 0 && (
           <ImageGrid
             profile
+            eagerCover={eagerCover}
             images={images}
             onChange={
               editor ? (images) => editor.update({ images }) : undefined
