@@ -40,7 +40,7 @@ function Credits() {
   );
 }
 
-export default function HomeFooter() {
+export default function JournalFooter() {
   return (
     <footer className="flex items-center justify-between border-t border-light-outline-variant px-4 py-1 text-body-sm text-light-on-surface-variant wide:px-8 dark:border-dark-outline-variant dark:text-dark-on-surface-variant">
       <span>
