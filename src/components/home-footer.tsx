@@ -1,4 +1,4 @@
-import { RiArrowRightSLine } from "@remixicon/react";
+import { RiArrowUpSLine } from "@remixicon/react";
 import { journalTimeZone } from "@/journal";
 import { ExternalLink } from "./ui/button";
 import { Clock } from "./ui/clock";
@@ -9,10 +9,10 @@ function Credits() {
     <details className="group mt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
       <summary className="flex cursor-pointer items-center justify-between pt-2 font-medium [&::-webkit-details-marker]:hidden">
         credits
-        <RiArrowRightSLine
+        <RiArrowUpSLine
           aria-hidden="true"
           size={16}
-          className="group-open:rotate-90"
+          className="group-open:rotate-180"
         />
       </summary>
       <ul className="mt-2 space-y-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
