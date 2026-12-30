@@ -25,15 +25,15 @@ export default function Header() {
           Drawn Today
         </Link>
         <nav
-          className="flex items-center gap-3 sm:gap-5"
+          className="index-touch-row gap-3 sm:gap-5"
           aria-label="Theme and account"
         >
-          <ThemeToggle className="-my-2 w-12" />
+          <ThemeToggle className="-mx-1 w-14" />
           <span className="h-4 w-px bg-hairline" aria-hidden="true" />
           <Link
             href="/profile"
             aria-current={profile ? "page" : undefined}
-            className="index-nav-link flex items-center gap-2"
+            className="index-nav-link gap-2"
           >
             <RiUserSmileLine size={14} aria-hidden="true" />
             Profile

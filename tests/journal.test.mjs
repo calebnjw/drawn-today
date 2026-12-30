@@ -349,7 +349,8 @@ test(
       const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0];
       assert.ok(footer);
       assert.match(footer, /<span class="text-body-sm tabular-nums">Singapore,/);
-      assert.ok(footer.includes(">About</button>"));
+      assert.match(footer, /\bindex-touch-row\b/);
+      assert.match(footer, /<button[^>]*\bindex-touch-target\b[^>]*>About<\/button>/);
       const about = footer.match(/<div\b[^>]*popover="auto".*?<\/div>/s)?.[0];
       assert.ok(about);
       assert.doesNotMatch(footer.replace(about, ""), /<a\b/);
@@ -373,7 +374,10 @@ test(
       "initial views render directly at their own URLs",
       async () => {
         const home = await page("/");
-        assert.match(home, /href="\/profile"/);
+        const nav = home.match(/<nav\b[^>]*index-touch-row[^>]*>.*?<\/nav>/s)?.[0];
+        assert.ok(nav);
+        assert.match(nav, /<a(?=[^>]*href="\/profile")[^>]*\bindex-nav-link\b/);
+        assert.match(nav, /<button[^>]*\bindex-nav-link index-theme-toggle\b/);
         assert.match(home, /Submit Check-in/);
         checkJournalFooter(home);
         assert.match(home, /<html[^>]*class="dark"/);

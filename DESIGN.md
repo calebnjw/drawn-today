@@ -1,6 +1,6 @@
 # Drawn Today · Index
 
-Drawn Today uses the private `@calebnjw/index` package. The [versioned archive](./vendor/calebnjw-index-0.1.0.tgz) and npm lockfile make the app installable without a separate source checkout or registry access for Index. Edit shared tokens, patterns and controls in the Index repository. Edit the journal's [styles](./src/app/globals.css), [font loading](./src/app/layout.tsx), [header](./src/components/header.tsx), [footer](./src/components/journal-footer.tsx) and page layouts here.
+Drawn Today uses the private `@calebnjw/index` package. The [versioned archive](./vendor/calebnjw-index-0.2.0.tgz) and npm lockfile make the app installable without a separate source checkout or registry access for Index. Edit shared tokens, patterns and controls in the Index repository. Edit the journal's [styles](./src/app/globals.css), [font loading](./src/app/layout.tsx), [header](./src/components/header.tsx), [footer](./src/components/journal-footer.tsx) and page layouts here.
 
 ## Using Index
 
@@ -42,6 +42,7 @@ Use the theme-aware lamplight text token for readable amber in Day mode. Reserve
 - Give each submission a tinted top row with a linked date and Edit action above a hairline. Omit post numbers. Use Instrument Sans for the follow rate and timestamps, with semibold Published and Edited labels and aligned, regular-weight values.
 - Use 28px Naturalist for saved and editable Profile captions. Open the editor with a floating caret at the end of the caption and a 16px gap before the prompt checkbox. Match the Editing badge to the 32px date control and give Save and Cancel equal dimensions.
 - Set the city and time together in 12px Instrument Sans with tabular numbers at the left edge of the footer and keep About at the right. The header and footer have 16px vertical padding and one hairline each.
+- Use Index's `.index-touch-row` in the header navigation and footer. Profile, the theme switcher and About each have a minimum 44 × 44 CSS pixel target that extends into the shell padding.
 
 ## Shared patterns
 

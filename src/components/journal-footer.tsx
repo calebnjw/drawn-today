@@ -63,7 +63,7 @@ function Credits() {
 export default function JournalFooter() {
   return (
     <footer className="index-footer text-on-surface-muted">
-      <div className="shell-width flex items-center justify-between">
+      <div className="shell-width index-touch-row justify-between [&>button]:justify-end">
         <span className="text-body-sm tabular-nums">
           Singapore, <Clock timeZone={journalTimeZone} />
         </span>
