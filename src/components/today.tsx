@@ -1,12 +1,11 @@
 "use client";
-import { RiCloseLine } from "@remixicon/react";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Editor from "@/components/check-in-form";
 import { useDailyDraft } from "@/components/draft";
 import JournalDay from "@/components/journal-day";
 import { useJournal } from "@/components/journal-provider";
-import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 
 const Login = dynamic(() => import("@/components/login"));
 
@@ -40,13 +39,14 @@ export default function Today() {
       />
       {error && <p role="alert">{error}</p>}
       {pending && (
-        <dialog
-          className="m-auto w-[min(448px,100%-32px)] rounded-lg bg-transparent text-light-on-surface backdrop:bg-light-on-surface/35 dark:text-dark-on-surface dark:backdrop:bg-dark-surface-container-lowest/75"
-          aria-label="Sign in to submit"
+        <Dialog
+          variant="card"
+          label="Sign in to submit"
+          closeLabel="Cancel"
           ref={(node) => {
             if (node && !node.open) node.showModal();
           }}
-          onCancel={() => setPending(undefined)}
+          onClose={() => setPending(undefined)}
         >
           <Login
             onSuccess={async () => {
@@ -59,15 +59,7 @@ export default function Today() {
               }
             }}
           />
-          <Button
-            variant="icon"
-            className="absolute top-2 right-2 size-7"
-            aria-label="Cancel"
-            onClick={() => setPending(undefined)}
-          >
-            <RiCloseLine size={18} aria-hidden="true" />
-          </Button>
-        </dialog>
+        </Dialog>
       )}
     </main>
   );

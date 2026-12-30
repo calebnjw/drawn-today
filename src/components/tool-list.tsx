@@ -23,8 +23,7 @@ import { useJournal } from "./journal-provider";
 import { Button } from "./ui/button";
 import { InputField } from "./ui/fields";
 
-const iconButton =
-  "size-10 shrink-0 enabled:hover:bg-light-surface-container-high dark:enabled:hover:bg-dark-surface-container-high disabled:opacity-40";
+const iconButton = "size-10 shrink-0 disabled:opacity-40";
 
 function ToolRow({
   tools,
@@ -64,6 +63,7 @@ function ToolRow({
       )}
       <div
         ref={setNodeRef}
+        // eslint-disable-next-line no-restricted-syntax -- Drag distance comes from the active sensor.
         style={{
           transform: CSS.Translate.toString(
             transform && { ...transform, x: 0 },

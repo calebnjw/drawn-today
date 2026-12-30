@@ -54,7 +54,7 @@ export default function EntryContent({
       </div>
       <div className="flex flex-col gap-4">
         {children}
-        <div className="flex flex-col gap-1 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div className="flex flex-col gap-1 helper-text">
           {editor?.promptChoice}
           {custom && assignment && (
             <p className="wrap-anywhere">
