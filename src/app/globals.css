@@ -2,19 +2,18 @@
 @import "@calebnjw/index/tailwind.css";
 
 :root {
+  --site-max-width: var(--site-width-gallery);
   --color-submitted: #FFDD00;
   --color-on-submitted: #2D2500;
 }
 
 @layer components {
   .shell-width {
-    --shell-max-width: 1440px;
-    @apply mx-auto w-full px-4 min-[1200px]:px-8;
-    max-width: var(--shell-max-width);
+    @apply mx-auto w-full max-w-site px-4 min-[1200px]:px-8;
   }
   .about-popover {
     /* The popover is positioned relative to the viewport. */
-    margin-right: max(0px, (100% - var(--shell-max-width)) / 2);
+    margin-right: max(0px, (100% - var(--site-max-width)) / 2);
   }
   .page {
     @apply mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-16 sm:px-8;
