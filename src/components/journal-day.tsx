@@ -13,7 +13,7 @@ function Gallery({ entry }: { entry: Entry }) {
   const count = entry.images.length;
   const photo = entry.images[index];
   return (
-    <figure className="relative aspect-4/3 max-h-[65dvh] w-full">
+    <div className="relative w-full max-sm:aspect-4/3 sm:min-h-[min(12rem,25dvh)] sm:flex-1">
       <Image
         src={imageUrl(photo)}
         alt={entry.prompt + " — " + photo.name}
@@ -45,7 +45,7 @@ function Gallery({ entry }: { entry: Entry }) {
           </output>
         </>
       )}
-    </figure>
+    </div>
   );
 }
 export default function JournalDay({ date }: { date: string }) {
@@ -55,30 +55,30 @@ export default function JournalDay({ date }: { date: string }) {
   const entry = entries[date];
   if (date > today || (date === today && !entry)) redirect("/");
   return (
-    <main className="page">
-      <section
-        className={`flex flex-1 flex-col items-center gap-4 text-center ${entry ? "" : "justify-center"}`}
-      >
-        <time className="lw-mono text-on-surface-muted" dateTime={date}>
-          {label(date)}
-        </time>
-        {entry ? (
-          <>
-            <h1 className="journal-prompt text-[clamp(32px,5vw,48px)]">
-              {entry.prompt}
-            </h1>
+    <main className="page items-center justify-center gap-4 py-4 text-center sm:py-[clamp(1rem,20dvh-6rem,4rem)] [@media(height<37.5rem)]:gap-2">
+      <time className="lw-mono text-on-surface-muted" dateTime={date}>
+        {label(date)}
+      </time>
+      {entry ? (
+        <>
+          <figure className="flex w-full flex-col items-center gap-[inherit] sm:flex-1">
             <Gallery key={entry.revision} entry={entry} />
-            <Tags tools={entry.tools} />
-          </>
-        ) : assignments[date] ? (
-          <>
-            <h1 className="journal-prompt">{assignments[date]}</h1>
-            <p className="text-on-surface-muted">No check-in on this day</p>
-          </>
-        ) : (
-          <h1 className="lw-display headline">No check-in on this day</h1>
-        )}
-      </section>
+            <figcaption>
+              <h1 className="journal-prompt text-[clamp(28px,4vw,36px)]">
+                {entry.prompt}
+              </h1>
+            </figcaption>
+          </figure>
+          <Tags tools={entry.tools} />
+        </>
+      ) : assignments[date] ? (
+        <>
+          <h1 className="journal-prompt">{assignments[date]}</h1>
+          <p className="text-on-surface-muted">No check-in on this day</p>
+        </>
+      ) : (
+        <h1 className="lw-display headline">No check-in on this day</h1>
+      )}
     </main>
   );
 }

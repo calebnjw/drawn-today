@@ -614,6 +614,12 @@ test(
         assert.ok(info.width <= 256);
         const home = await page("/");
         assert.ok(home.includes(encodeURIComponent(imagePath)));
+        const figure = home.match(/<figure\b.*?<\/figure>/s)?.[0];
+        assert.ok(figure);
+        assert.match(
+          figure,
+          /<img\b.*?<figcaption><h1[^>]*>Blue sky<\/h1><\/figcaption>/s,
+        );
         // Both the weekly and three-day calendars highlight the saved date.
         const markers = home.match(/<span class="calendar-number" data-submitted="true">29<\/span>/g);
         assert.equal(markers?.length, 2);
