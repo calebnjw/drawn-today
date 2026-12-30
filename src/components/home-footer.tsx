@@ -1,4 +1,4 @@
-import { RiArrowUpSLine } from "@remixicon/react";
+import { RiArrowRightUpLine, RiArrowUpSLine } from "@remixicon/react";
 import { journalTimeZone } from "@/journal";
 import { ExternalLink } from "./ui/button";
 import { Clock } from "./ui/clock";
@@ -6,7 +6,7 @@ import { TextPopover } from "./ui/text-popover";
 
 function Credits() {
   return (
-    <details className="group mt-2 border-t border-light-outline-variant dark:border-dark-outline-variant">
+    <details className="group border-t border-light-outline-variant dark:border-dark-outline-variant">
       <summary className="flex cursor-pointer items-center justify-between pt-2 font-medium [&::-webkit-details-marker]:hidden">
         credits
         <RiArrowUpSLine
@@ -42,23 +42,28 @@ function Credits() {
 
 export default function HomeFooter() {
   return (
-    <footer className="flex flex-wrap items-center gap-x-2 px-4 pb-2 text-body-sm text-light-on-surface-variant wide:px-8 dark:text-dark-on-surface-variant">
+    <footer className="flex items-center justify-between border-t border-light-outline-variant px-4 py-1 text-body-sm text-light-on-surface-variant wide:px-8 dark:border-dark-outline-variant dark:text-dark-on-surface-variant">
       <span>
         singapore, <Clock timeZone={journalTimeZone} />
       </span>
-      <nav aria-label="Project" className="ml-auto flex gap-3 sm:gap-5">
-        <TextPopover
-          label="about"
-          className="inset-auto right-4 bottom-12 max-h-[calc(100dvh-4rem)] overflow-y-auto wide:right-8"
+      <TextPopover
+        label="about"
+        className="inset-auto right-4 bottom-12 max-h-[calc(100dvh-4rem)] overflow-y-auto wide:right-8"
+      >
+        <p>Drawn Today is Caleb’s daily sketchbook.</p>
+        <nav
+          aria-label="Project"
+          className="flex gap-4 text-light-primary *:gap-0.5 dark:text-dark-primary"
         >
-          <p>Drawn Today is Caleb’s daily sketchbook.</p>
-          <Credits />
-        </TextPopover>
-        <ExternalLink href="https://calebnjw.com">calebnjw.com</ExternalLink>
-        <ExternalLink href="https://github.com/calebnjw/drawn-today">
-          github
-        </ExternalLink>
-      </nav>
+          <ExternalLink href="https://calebnjw.com">
+            calebnjw.com <RiArrowRightUpLine size={14} aria-hidden="true" />
+          </ExternalLink>
+          <ExternalLink href="https://github.com/calebnjw/drawn-today">
+            github <RiArrowRightUpLine size={14} aria-hidden="true" />
+          </ExternalLink>
+        </nav>
+        <Credits />
+      </TextPopover>
     </footer>
   );
 }
