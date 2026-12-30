@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
@@ -41,8 +47,9 @@ export default function CheckInDate({
   onChange: (date: string) => void;
 }) {
   const {
-    data: { today, entries },
+    data: { today, occupied: dates },
   } = useJournal();
+  const submitted = useMemo(() => new Set(dates), [dates]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [cursor, setCursor] = useState(date);
   const activeDay = useRef<HTMLButtonElement>(null);
@@ -53,7 +60,7 @@ export default function CheckInDate({
 
   const days = Array.from({ length: count }, (_, i) => shift(month, i));
   const available = (day: string) =>
-    day <= today && (day === original || !entries[day]);
+    day <= today && (day === original || !submitted.has(day));
   const active = available(cursor) ? cursor : days.find(available);
 
   // Keep one tab stop in the month. Arrow keys can cross month boundaries.
@@ -167,7 +174,7 @@ export default function CheckInDate({
             </span>
           ))}
           {days.map((day, i) => {
-            const occupied = day !== original && !!entries[day];
+            const occupied = day !== original && submitted.has(day);
             return (
               <Button
                 key={day}

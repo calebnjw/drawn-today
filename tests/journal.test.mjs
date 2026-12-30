@@ -41,10 +41,98 @@ async function startJournal(t, env) {
       headers: { origin, cookie, "x-journal": "1" },
       body,
     });
-  const post = (body, cookie) => send(url, body, cookie);
+  const post = (body, cookie, query = "") => send(url + query, body, cookie);
   const signIn = (body) => send(origin + "/api/login", body);
   return { origin, url, post, signIn };
 }
+
+test("Profile pages share totals and the calendar loads only nearby captions", async (t) => {
+  const { env, email, password, db } = await journalBackend(t);
+  await db.exec(`
+    insert into public.prompts(day, subject)
+      select drawn.today() - n, 'Sketch ' || n from generate_series(2,39) n;
+    insert into public.entries(day,revision,prompt_usage,prompt_day,custom_subject)
+      select drawn.today() - n, gen_random_uuid(),
+        case when n < 30 then 'followed' when n < 40 then 'custom' else 'unassigned' end,
+        case when n < 40 then drawn.today() - n end,
+        case when n >= 30 then 'My sketch ' || n end
+      from generate_series(0,44) n;
+    insert into public.entry_images(day,id,name,position)
+      select day, gen_random_uuid(), 'sketch.webp', 0 from public.entries;
+    insert into storage.objects(bucket_id, name)
+      select 'drawn-today', id::text || '.' || format from public.entry_images;
+  `);
+  const { origin, url, signIn, post } = await startJournal(t, env);
+  const login = await signIn(new URLSearchParams({ email, password }));
+  const cookie = login.headers.get("set-cookie").split(";")[0];
+  const read = async (query, token = cookie) =>
+    (await fetch(url + query, { headers: { cookie: token } })).json();
+  const dates = Array.from({ length: 45 }, (_, n) =>
+    new Date(Date.UTC(2026, 11, 29 - n)).toISOString().slice(0, 10),
+  );
+  for (const page of [1, 2, 3]) {
+    const data = await read("?page=" + page);
+    assert.deepEqual(data.profile, {
+      page,
+      pages: 3,
+      total: 45,
+      eligible: 40,
+      followed: 30,
+    });
+    assert.deepEqual(data.occupied, dates);
+    assert.deepEqual(
+      Object.keys(data.entries).sort().reverse(),
+      dates.slice((page - 1) * 20, page * 20),
+    );
+  }
+  assert.equal((await read("?page=999")).profile.page, 3);
+  const anonymous = await read("?page=1", "");
+  assert.equal(anonymous.profile, null);
+  assert.deepEqual(anonymous.entries, {});
+  assert.deepEqual(anonymous.occupied, []);
+
+  const day = await read("?date=" + dates[30], "");
+  assert.deepEqual(Object.keys(day.entries), [dates[30]]);
+  assert.equal(day.calendar[dates[31]], "My sketch 31");
+  assert.equal(day.assignments[dates[31]], "Sketch 31");
+  assert.deepEqual(
+    Object.keys(day.calendar).sort().reverse(),
+    dates.slice(24, 37),
+  );
+  assert.deepEqual(
+    Object.keys(day.assignments).sort().reverse(),
+    dates.slice(24, 37),
+  );
+  const html = await (
+    await fetch(origin + "/profile?page=2", { headers: { cookie } })
+  ).text();
+  assert.equal(html.match(/<article /g)?.length, 20);
+  assert.match(html, /href="\/profile#submissions"/);
+  assert.match(html, /href="\/profile\?page=3#submissions"/);
+  assert.match(html, /75% \(30 of 40\)/);
+
+  const entry = day.entries[dates[30]];
+  const edit = new URLSearchParams({
+    date: entry.date,
+    revision: entry.revision,
+    images: entry.images[0].id,
+    promptUsage: "followed",
+  });
+  const updated = await post(edit, cookie, "?page=2");
+  assert.equal(updated.status, 200);
+  const result = await updated.json();
+  assert.equal(result.profile.page, 2);
+  assert.equal(result.profile.followed, 31);
+  assert.equal(result.entries[entry.date].prompt, "Sketch 30");
+  assert.equal(Object.keys(result.entries).length, 20);
+
+  edit.set("sourceDate", entry.date);
+  edit.set("date", dates[42]);
+  edit.set("revision", result.entries[entry.date].revision);
+  const conflict = await post(edit, cookie, "?page=2");
+  assert.equal(conflict.status, 409);
+  assert.match((await conflict.json()).error, /already has a check-in/);
+});
 
 for (const legacyTools of [false, true]) {
   test(`new archives go last with ${legacyTools ? "legacy" : "atomic"} tool moves`, async (t) => {
@@ -84,7 +172,7 @@ test(
   async (t) => {
     const { env, email, password, db } = await journalBackend(t);
     const { origin, url, post, signIn } = await startJournal(t, env);
-    const get = async () => (await fetch(url)).json();
+    const get = async (query = "") => (await fetch(url + query)).json();
     const page = async (path, cookie = "") => {
       const response = await fetch(origin + path, { headers: { cookie } });
       assert.equal(response.status, 200);
@@ -387,8 +475,25 @@ test(
     assert.equal((await get()).assignments[today], "Draw a pair");
     assert.equal((await get()).entries[today].prompt, "Blue sky");
     const profile = await page("/profile", cookie);
+    assert.doesNotMatch(profile, /aria-label="Submission pages"/);
     assert.match(profile, /Original prompt · (<!-- -->)?Draw a pair/);
     assert.match(profile, /0% \(0 of 1\)/);
+    await t.test("Profile defers the editor and tool list", async () => {
+      assert.match(profile, /Manage Tools/);
+      assert.match(profile, />Edit<\/button>/);
+      assert.doesNotMatch(profile, /aria-label="Reorder |Change check-in date/);
+
+      // Check only the scripts requested on initial load. The editor and
+      // drag-and-drop announcements belong in the on-demand chunks.
+      const scripts = [
+        ...profile.matchAll(/<script\b[^>]* src="(\/_next\/static\/[^"]+\.js)"/g),
+      ];
+      assert.ok(scripts.length);
+      const initial = await Promise.all(scripts.map(([, path]) => page(path)));
+      assert.ok(initial.some((js) => js.includes("Submissions")));
+      for (const js of initial)
+        assert.doesNotMatch(js, /Change check-in date|Move cancelled/);
+    });
     const rename = new URLSearchParams({
       action: "tool",
       id: toolIds[0],
@@ -558,7 +663,7 @@ test(
         gap.set("promptUsage", "unassigned");
         gap.set("expectedAssignment", "");
         assert.equal((await post(gap, cookie)).status, 200);
-        const moved = (await get()).entries["2026-12-26"];
+        const moved = (await get("?date=2026-12-26")).entries["2026-12-26"];
         assert.equal(moved.assignedPrompt, null);
         assert.equal(moved.prompt, original.prompt);
         assert.equal(moved.followedPrompt, null);
@@ -588,7 +693,7 @@ test("Supabase staging validates the downloaded object before publishing", async
   const storage = createServer(async (req, res) => {
     const route = req.url.split("?")[0];
     res.setHeader("Content-Type", "application/json");
-    if (route === "/rest/v1/rpc/journal_snapshot") {
+    if (route === "/rest/v1/rpc/journal_view") {
       res.end(
         JSON.stringify({
           today,

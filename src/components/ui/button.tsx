@@ -19,8 +19,8 @@ const styles = {
     bg-light-surface-container-lowest enabled:hover:bg-light-surface-container-low
     dark:bg-dark-surface-container-lowest dark:enabled:hover:border-dark-outline dark:enabled:hover:bg-dark-surface-container-high`,
   control: `${hairline} disabled:opacity-40
-    bg-light-surface-container-lowest enabled:hover:border-light-outline enabled:hover:bg-light-surface-container-low disabled:bg-light-surface-container-low
-    dark:bg-dark-surface-container-low dark:enabled:hover:border-dark-outline dark:enabled:hover:bg-dark-surface-container-high dark:disabled:bg-dark-surface-container`,
+    bg-light-surface-container-lowest not-disabled:hover:border-light-outline not-disabled:hover:bg-light-surface-container-low disabled:bg-light-surface-container-low
+    dark:bg-dark-surface-container-low dark:not-disabled:hover:border-dark-outline dark:not-disabled:hover:bg-dark-surface-container-high dark:disabled:bg-dark-surface-container`,
   slide: `${overlay} hover:bg-light-surface-container-low dark:hover:border-dark-outline dark:hover:bg-dark-surface-container-high`,
   remove: `${overlay} hover:bg-light-error hover:text-light-on-error dark:hover:bg-dark-error dark:hover:text-dark-on-error`,
   icon: `rounded-sm text-light-on-surface-variant enabled:hover:bg-light-surface-container-low enabled:hover:text-light-on-surface
@@ -30,8 +30,9 @@ const styles = {
 };
 
 type Variant = keyof typeof styles;
-function classes(variant: Variant, extra: string) {
-  return `inline-flex items-center justify-center font-medium transition-colors motion-reduce:transition-none ${styles[variant]} ${extra}`;
+function classes(variant: Variant, extra: string, compact = false) {
+  const size = compact ? "h-[30px] rounded-sm px-3 py-0 text-xs" : "";
+  return `inline-flex items-center justify-center font-medium transition-colors motion-reduce:transition-none ${styles[variant]} ${size} ${extra}`;
 }
 
 export function Button({
@@ -41,21 +42,25 @@ export function Button({
   className = "",
   ...props
 }: ComponentProps<"button"> & { variant?: Variant; compact?: boolean }) {
-  const size = compact ? "h-[30px] rounded-sm px-3 py-0 text-xs" : "";
   return (
     <button
       {...props}
       type={type}
-      className={classes(variant, `${size} ${className}`)}
+      className={classes(variant, className, compact)}
     />
   );
 }
 
 export function ButtonLink({
   className = "",
+  variant = "primary",
+  compact = false,
   ...props
-}: ComponentProps<typeof Link>) {
-  return <Link {...props} className={classes("primary", className)} />;
+}: ComponentProps<typeof Link> & {
+  variant?: "primary" | "control";
+  compact?: boolean;
+}) {
+  return <Link {...props} className={classes(variant, className, compact)} />;
 }
 
 export function ExternalLink({

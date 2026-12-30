@@ -18,12 +18,12 @@ type Props = {
 export function useEntryForm({ draft, onChange, save, entry }: Props) {
   const { date, subject, tools, images } = draft;
   const {
-    data: { assignments, entries },
+    data: { assignments, occupied: submitted },
   } = useJournal();
   const assignment = draft.assignment;
   const latest = assignments[date] ?? null;
   const moving = !!entry && date !== entry.date;
-  const occupied = moving && !!entries[date];
+  const occupied = moving && submitted.includes(date);
   const changed = (!entry || moving) && latest !== assignment;
   const custom = draft.custom || !assignment;
   const [busy, setBusy] = useState(false);
