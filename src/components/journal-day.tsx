@@ -74,7 +74,7 @@ export default function JournalDay({ date }: { date: string }) {
       ) : assignments[date] ? (
         <>
           <h1 className="journal-prompt">{assignments[date]}</h1>
-          <p className="text-on-surface-muted">No check-in on this day</p>
+          <p className="index-helper">No check-in on this day</p>
         </>
       ) : (
         <h1 className="index-display headline">No check-in on this day</h1>
