@@ -32,9 +32,11 @@ function EntryDate({ date }: { date: string }) {
 
 const Submission = memo(function Submission({
   entry,
+  first,
   onEdit,
 }: {
   entry: Entry;
+  first: boolean;
   onEdit?: (entry: Entry) => void;
 }) {
   return (
@@ -51,7 +53,7 @@ const Submission = memo(function Submission({
           {onEdit ? "Edit" : "Loading…"}
         </Button>
       </div>
-      <EntryContent entry={entry}>
+      <EntryContent entry={entry} eagerCover={first}>
         <h2 className="caption">{entry.prompt}</h2>
         <Tags tools={entry.tools} />
       </EntryContent>
@@ -161,14 +163,16 @@ export default function Profile() {
         </small>
       </div>
       <Pagination page={page} pages={pages} disabled={!!editing} />
-      {list.map((entry) => (
+      {list.map((entry, index) => (
         <article key={entry.date} className="card">
           {editing?.date === entry.date ? (
-            <Suspense fallback={<Submission entry={entry} />}>
+            <Suspense
+              fallback={<Submission entry={entry} first={index === 0} />}
+            >
               <EditEntry entry={editing} close={() => setEditing(undefined)} />
             </Suspense>
           ) : (
-            <Submission entry={entry} onEdit={setEditing} />
+            <Submission entry={entry} first={index === 0} onEdit={setEditing} />
           )}
         </article>
       ))}
