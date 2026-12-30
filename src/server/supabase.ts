@@ -1,7 +1,9 @@
 import "server-only";
+import { dangerouslyDeleteBySrcImage } from "@vercel/functions";
 import { createClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 import {
+  imageUrl,
   type Entry,
   type JournalView,
   type Snapshot,
@@ -141,10 +143,31 @@ export async function cloudSave(
     const removed =
       prior?.images.filter((p) => !entry.images.some((i) => i.id === p.id)) ??
       [];
-    await discard(
-      token,
-      committed ? removed.map((p) => p.id + "." + p.format) : uploaded,
-    );
+    if (!committed) {
+      await discard(token, uploaded);
+    } else if (removed.length) {
+      // The committed links control Storage access. Purge all sizes without
+      // serving a stale image while Vercel checks the now-unpublished source.
+      const sources = removed.map(imageUrl);
+      await Promise.all([
+        discard(
+          token,
+          removed.map((p) => p.id + "." + p.format),
+        ),
+        purgeDrawings(sources),
+      ]);
+    }
+  }
+}
+
+async function purgeDrawings(sources: string[]) {
+  try {
+    await dangerouslyDeleteBySrcImage(sources, {
+      revalidationDeadlineSeconds: 0,
+    });
+  } catch (error) {
+    // The edit already committed. Keep the URLs for a manual purge.
+    console.warn("Could not purge removed drawings", sources, error);
   }
 }
 

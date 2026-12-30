@@ -8,7 +8,8 @@ const nextConfig: NextConfig = {
       { pathname: "/api/images/*", search: "" },
     ],
     formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 60,
+    // Each drawing has a unique URL. Purge its variants when unpublished.
+    minimumCacheTTL: 4 * 60 * 60,
   },
   poweredByHeader: false,
   async headers() {
