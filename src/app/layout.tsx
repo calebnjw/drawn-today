@@ -1,5 +1,5 @@
-import "@fontsource-variable/inter";
-import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";

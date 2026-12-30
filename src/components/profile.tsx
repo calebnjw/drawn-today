@@ -2,7 +2,7 @@
 import { RiArrowLeftLine, RiEditLine, RiLogoutBoxLine } from "@remixicon/react";
 import Link from "next/link";
 import { useState } from "react";
-import { label, type Entry } from "@/journal";
+import { journalTimeZone, label, type Entry } from "@/journal";
 import { useJournal } from "./journal-provider";
 import ManageTools from "./manage-tools";
 import Login from "./login";
@@ -78,7 +78,7 @@ function EditEntry({ entry, close }: { entry: Entry; close: () => void }) {
 }
 
 const savedTime = new Intl.DateTimeFormat("en-SG", {
-  timeZone: "Asia/Singapore",
+  timeZone: journalTimeZone,
   dateStyle: "medium",
   timeStyle: "short",
 });
