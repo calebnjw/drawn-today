@@ -112,14 +112,6 @@ body {
   font-weight: 600;
 }
 
-.lw-nav-link[aria-current="page"]::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-dot);
-  background-color: var(--color-signal);
-}
-
 .lw-nav-link:hover,
 .lw-brand-name:hover {
   color: var(--color-signal);

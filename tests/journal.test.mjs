@@ -157,6 +157,8 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
     await fetch(origin + "/profile?page=2", { headers: { cookie } })
   ).text();
   assert.equal(html.match(/<article /g)?.length, 20);
+  assert.match(html, /Return to Daily Check-in<\/a>/);
+  assert.match(html, /Sign out<\/button>/);
   // Only the first cover has a requestable URL before viewport observation.
   const thumbnails = html.match(/<img [^>]*%2Fapi%2Fimages%2F[^>]*>/g);
   assert.equal(thumbnails?.length, 1);
@@ -338,7 +340,7 @@ test(
     function checkJournalFooter(html) {
       const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0];
       assert.ok(footer);
-      assert.match(footer, /Singapore,/);
+      assert.match(footer, /<span class="lw-mono">Singapore,/);
       assert.ok(footer.includes(">About</button>"));
       const about = footer.match(/<div\b[^>]*popover="auto".*?<\/div>/s)?.[0];
       assert.ok(about);

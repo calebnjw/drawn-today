@@ -1,5 +1,6 @@
 "use client";
 import {
+  RiArrowLeftLine,
   RiArrowRightLine,
   RiEditLine,
   RiLogoutBoxLine,
@@ -134,11 +135,13 @@ export default function Profile() {
   const { eligible, followed, page, pages, total } = profile;
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="lw-display headline">Profile</h1>
+      <h1 className="lw-display headline">Profile</h1>
+      <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <ButtonLink href="/">
+          <RiArrowLeftLine size={16} aria-hidden="true" />
+          Return to Daily Check-in
+        </ButtonLink>
         <Button
-          compact
-          className="gap-2"
           variant="secondary"
           onClick={async () => {
             try {
@@ -176,7 +179,7 @@ export default function Profile() {
       <Pagination page={page} pages={pages} disabled={!!editing} />
       {!total && (
         <p className="text-body-md text-on-surface-muted">
-          No submissions yet. <Link href="/">Return to Daily Check-in</Link>
+          No submissions yet.
         </p>
       )}
       {list.map((entry, index) => (
