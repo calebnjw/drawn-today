@@ -7,7 +7,7 @@ import {
   Instrument_Sans,
   Instrument_Serif,
 } from "next/font/google";
-import { Caveat } from "next/font/google";
+import { handwriting } from "@/app/handwriting";
 import { DraftProvider } from "@/components/draft";
 import Header from "@/components/header";
 import JournalFooter from "@/components/journal-footer";
@@ -28,11 +28,6 @@ const mono = Fragment_Mono({
   weight: "400",
   variable: "--font-mono",
 });
-const naturalist = Caveat({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-annotation",
-});
 
 export const metadata = {
   title: { default: "Drawn Today", template: "%s · Drawn Today" },
@@ -50,7 +45,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         />
       </head>
       <body
-        className={`${display.variable} ${sans.variable} ${mono.variable} ${naturalist.variable}`}
+        className={`${display.variable} ${sans.variable} ${mono.variable} ${handwriting.variable}`}
       >
         <div className="night-lamp-spill flex min-h-dvh flex-col">
           <Header />

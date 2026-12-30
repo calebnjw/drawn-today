@@ -7,7 +7,13 @@ import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  readFileSync,
+} from "node:fs";
 import { journalBackend } from "./journal-backend.mjs";
 import { once } from "node:events";
 import { crc32 } from "node:zlib";
@@ -361,7 +367,10 @@ test(
       const credits = about.match(/<details\b[^>]*>(.*?)<\/details>/s)?.[1];
       assert.ok(credits);
       assert.match(credits, /<summary\b[^>]*>Credits/);
-      assert.ok(credits.includes('href="https://typeheist.co/font/naturalist/"'));
+      const handwriting = existsSync("src/app/fonts/Naturalist-Regular.woff2")
+        ? "https://typeheist.co/font/naturalist/"
+        : "https://fonts.google.com/specimen/Caveat";
+      assert.ok(credits.includes(`href="${handwriting}"`));
       for (const font of ["Instrument+Serif", "Instrument+Sans", "Fragment+Mono"]) {
         assert.ok(credits.includes(`href="https://fonts.google.com/specimen/${font}"`));
       }

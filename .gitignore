@@ -32,6 +32,13 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!/.env.example
+
+# Licensed font binaries stay local or are fetched at build time.
+*.woff
+*.woff2
+*.otf
+*.ttf
 
 # vercel
 .vercel

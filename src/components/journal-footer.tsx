@@ -1,5 +1,6 @@
 import { ExternalLink, TextPopover } from "@calebnjw/index";
 import { RiArrowRightUpLine, RiArrowUpSLine } from "@remixicon/react";
+import { handwritingCredit } from "@/app/handwriting";
 import { journalTimeZone } from "@/journal";
 import { Clock } from "./ui/clock";
 
@@ -43,10 +44,10 @@ function Credits() {
           by Wei Huang and URW Design Studio
         </li>
         <li>
-          <ExternalLink inline href="https://typeheist.co/font/naturalist/">
-            Naturalist
+          <ExternalLink inline href={handwritingCredit.href}>
+            {handwritingCredit.name}
           </ExternalLink>{" "}
-          by Laura Eddy (Typeheist)
+          by {handwritingCredit.author}
         </li>
         <li>
           <ExternalLink inline href="https://remixicon.com/">
