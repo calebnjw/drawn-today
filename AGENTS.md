@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Feature branches
+
+Create and switch to a new Git branch before starting each new feature.
+
 ## Component reuse
 
 Check `src/components` and `src/components/ui` before building a control. Reuse or extend an existing component when its behavior fits. Keep shared controls small and give them clear props. Keep page-specific copy and layout in the feature that uses them.

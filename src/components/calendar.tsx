@@ -16,7 +16,7 @@ import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 
 type Props = { date: string; data: Snapshot; select: (key: string) => void };
-const arrow = "h-10 w-8 rounded-lg wide:w-10";
+const arrow = "h-10 w-8 rounded-lg lg:w-10";
 const slide = "h-12 w-11 rounded-lg";
 const navigationIcon = { size: "1.5em", "aria-hidden": true };
 
@@ -106,7 +106,7 @@ export default function Calendar({
           aria-pressed:border-2 aria-pressed:border-light-primary aria-pressed:bg-light-surface-container-low aria-pressed:text-light-primary
           dark:aria-pressed:border-dark-primary dark:aria-pressed:bg-dark-surface-container-high dark:aria-pressed:text-dark-primary
           aria-pressed:enabled:hover:border-light-primary dark:aria-pressed:enabled:hover:border-dark-primary
-          ${mobile ? "h-12 overflow-hidden" : "h-10 gap-px wide:gap-1.5"}`}
+          ${mobile ? "h-12 overflow-hidden" : "h-10 gap-px lg:gap-1.5"}`}
         aria-label={label(key) + (submitted ? ", submitted" : "")}
         aria-pressed={key === date}
         aria-describedby={!mobile && hover === key ? tooltipId : undefined}
@@ -146,7 +146,7 @@ export default function Calendar({
       <div
         role="group"
         aria-label="Week navigation"
-        className="hidden w-full items-center gap-2 text-xs sm:flex lg:absolute lg:top-2 lg:left-1/2 lg:w-[calc(100%-388px)] lg:-translate-x-1/2 wide:w-[min(820px,calc(100%-420px))]"
+        className="hidden items-center gap-2 text-xs sm:flex lg:absolute lg:inset-x-28 lg:top-2 lg:mx-auto lg:max-w-[820px]"
       >
         <div className="flex gap-1">
           <Button
