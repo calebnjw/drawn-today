@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import Editor from "@/components/check-in-form";
 import { useDailyDraft } from "@/components/draft";
+import HomeFooter from "@/components/home-footer";
 import JournalDay from "@/components/journal-day";
 import { useJournal } from "@/components/journal-provider";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,15 @@ import { Button } from "@/components/ui/button";
 const Login = dynamic(() => import("@/components/login"));
 
 export default function Today() {
+  return (
+    <>
+      <TodayContent />
+      <HomeFooter />
+    </>
+  );
+}
+
+function TodayContent() {
   const {
     data: { today, entries, signedIn, assignments },
     save,
