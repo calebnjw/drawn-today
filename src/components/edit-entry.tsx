@@ -39,8 +39,8 @@ export default function EditEntry({
   });
   const { images } = draft;
   return (
-    <Form {...editor.formProps} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <Form {...editor.formProps}>
+      <header className="card-actions">
         <div className="flex items-center gap-2">
           <CheckInDate
             date={draft.date}
@@ -86,8 +86,7 @@ export default function EditEntry({
             {editor.busy ? "Saving…" : "Save"}
           </Button>
         </div>
-      </div>
-      {editor.dateWarning}
+      </header>
       <EntryContent
         entry={entry}
         editor={editor}
@@ -108,7 +107,7 @@ export default function EditEntry({
           </>
         }
       >
-        <div {...editor.promptEvents} className="flex flex-col gap-2">
+        <div {...editor.promptEvents} className="flex flex-col gap-4">
           <TextareaField {...editor.subjectProps} ref={placeCaretAtEnd} />
           {editor.promptChoice}
         </div>
@@ -118,7 +117,6 @@ export default function EditEntry({
           onChange={(tools) => editor.update({ tools })}
         />
       </EntryContent>
-      {editor.error && <p role="alert">{editor.error}</p>}
     </Form>
   );
 }

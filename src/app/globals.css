@@ -65,6 +65,9 @@
   .card {
     @apply flex w-full flex-col gap-4 rounded-control border border-hairline bg-surface-well p-4 sm:p-6;
   }
+  .card-actions {
+    @apply flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-well px-4 py-3 sm:px-6;
+  }
   .actions {
     @apply grid w-full grid-cols-1 gap-3 *:w-full sm:grid-cols-2 sm:gap-4;
   }

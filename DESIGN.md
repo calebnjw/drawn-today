@@ -26,8 +26,9 @@ Use the theme-aware lamplight text token for readable amber in Day mode. Reserve
 - Keep the daily prompt centered in the bundled Naturalist font. When a custom subject is selected, the prompt fades into a floating text cursor in the same position and typeface. This is the only handwritten element in the view. Use Instrument Serif for other page and primary section headings, Instrument Sans for controls, card titles and prose, and Fragment Mono with tabular numbers for dates and metadata.
 - On submitted days, center the entry between the date strip and the footer. Show the date above the drawing, then the Naturalist caption and tool tags below. On desktop, let the drawing fill the remaining height without cropping it.
 - Place Add tool first in both tool pickers. Center the daily actions underneath. Keep tool names readable by wrapping long labels.
-- Give both Profile actions equal width across the content area. Stack them at full width on phones.
-- Use 28px Naturalist for saved and editable Profile captions. Open the editor with a floating caret at the end of the caption and put the prompt checkbox directly below it. Match the Editing badge to the 32px date control and give Save and Cancel equal dimensions.
+- Keep the Profile heading available to screen readers. Start the visible content with two equal-width actions. Stack them at full width on phones.
+- Give each submission a tinted top row with a linked date and Edit action above a hairline. Omit post numbers. Use Instrument Sans for the follow rate and timestamps, with semibold Published and Edited labels and aligned, regular-weight values.
+- Use 28px Naturalist for saved and editable Profile captions. Open the editor with a floating caret at the end of the caption and a 16px gap before the prompt checkbox. Match the Editing badge to the 32px date control and give Save and Cancel equal dimensions.
 - Set the city and time together in 12px Instrument Sans with tabular numbers at the left edge of the footer and keep About at the right. The header and footer have 16px vertical padding and one hairline each.
 
 ## Shared patterns

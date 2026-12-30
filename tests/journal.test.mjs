@@ -157,6 +157,12 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
     await fetch(origin + "/profile?page=2", { headers: { cookie } })
   ).text();
   assert.equal(html.match(/<article /g)?.length, 20);
+  const cardHeaders = html.match(/<header class="card-actions">.*?<\/header>/gs);
+  assert.equal(cardHeaders?.length, 20);
+  for (const header of cardHeaders) {
+    assert.match(header, /<a [^>]*><time [^>]*>.*?<\/time>.*?<\/a>/s);
+    assert.match(header, /Edit<\/button>/);
+  }
   const actions = html.match(/<div class="actions">(.*?)<\/div>/s)?.[1];
   assert.ok(actions);
   assert.match(actions, /Return to Daily Check-in<\/a>/);
@@ -555,6 +561,7 @@ test(
     assert.equal((await get()).entries[today].prompt, "Blue sky");
     const profile = await page("/profile", cookie);
     assert.doesNotMatch(profile, /aria-label="Submission pages"/);
+    assert.match(profile, /Published<\/dt><dd><time [^>]*>/);
     assert.match(profile, /Original prompt · (<!-- -->)?Draw a pair/);
     assert.match(profile, /0% \(0 of 1\)/);
     await t.test("Profile defers the editor and tool list", async () => {

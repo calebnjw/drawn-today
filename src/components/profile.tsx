@@ -18,7 +18,7 @@ import { Tags } from "./ui/chip";
 
 const EditEntry = lazy(() => import("./edit-entry"));
 
-function EntryDate({ date, number }: { date: string; number: number }) {
+function EntryDate({ date }: { date: string }) {
   const {
     data: { today },
   } = useJournal();
@@ -28,9 +28,6 @@ function EntryDate({ date, number }: { date: string; number: number }) {
       prefetch={false}
       className="group flex items-center gap-3 hover:text-signal max-sm:gap-2"
     >
-      <span className="lw-mono text-on-surface-muted">
-        {String(number).padStart(2, "0")}
-      </span>
       <time
         dateTime={date}
         className="lw-mono lw-link group-hover:decoration-signal"
@@ -44,19 +41,17 @@ function EntryDate({ date, number }: { date: string; number: number }) {
 
 const Submission = memo(function Submission({
   entry,
-  index,
-  page,
+  eagerCover,
   onEdit,
 }: {
   entry: Entry;
-  index: number;
-  page: number;
+  eagerCover: boolean;
   onEdit?: (entry: Entry) => void;
 }) {
   return (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <EntryDate date={entry.date} number={(page - 1) * 20 + index + 1} />
+      <header className="card-actions">
+        <EntryDate date={entry.date} />
         <Button
           compact
           className="gap-1"
@@ -66,8 +61,8 @@ const Submission = memo(function Submission({
           <RiEditLine size={16} aria-hidden="true" />
           {onEdit ? "Edit" : "Loading…"}
         </Button>
-      </div>
-      <EntryContent entry={entry} eagerCover={index === 0}>
+      </header>
+      <EntryContent entry={entry} eagerCover={eagerCover}>
         <h3 className="caption">{entry.prompt}</h3>
         <Tags tools={entry.tools} />
       </EntryContent>
@@ -135,7 +130,7 @@ export default function Profile() {
   const { eligible, followed, page, pages, total } = profile;
   return (
     <>
-      <h1 className="lw-display headline">Profile</h1>
+      <h1 className="sr-only">Profile</h1>
       <div className="actions">
         <ButtonLink href="/">
           <RiArrowLeftLine size={16} aria-hidden="true" />
@@ -164,7 +159,7 @@ export default function Profile() {
           <h2 className="lw-display text-4xl">Submissions</h2>
           <Badge>{total}</Badge>
         </div>
-        <small className="lw-mono text-on-surface-muted">
+        <small className="helper-text tabular-nums">
           Prompt follow rate ·{" "}
           {eligible
             ? Math.round((100 * followed) / eligible) +
@@ -183,18 +178,17 @@ export default function Profile() {
         </p>
       )}
       {list.map((entry, index) => (
-        <article key={entry.date} className="card">
+        <article key={entry.date} className="lw-frame bg-surface">
           {editing?.date === entry.date ? (
             <Suspense
-              fallback={<Submission entry={entry} page={page} index={index} />}
+              fallback={<Submission entry={entry} eagerCover={index === 0} />}
             >
               <EditEntry entry={editing} close={() => setEditing(undefined)} />
             </Suspense>
           ) : (
             <Submission
               entry={entry}
-              page={page}
-              index={index}
+              eagerCover={index === 0}
               onEdit={setEditing}
             />
           )}
