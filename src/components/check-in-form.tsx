@@ -2,6 +2,7 @@ import { imageTypes, selectionError } from "@/image-upload";
 import { RiUploadLine } from "@remixicon/react";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useJournal } from "./journal-provider";
+import type { Entry } from "@/journal";
 import type { Draft } from "./draft";
 import ImageTray from "./image-tray";
 import ToolPicker from "./tool-picker";
@@ -12,19 +13,21 @@ type Props = {
   draft: Draft;
   onChange: (draft: Draft) => void;
   save: (form: FormData) => Promise<void>;
-  revision?: string;
+  entry?: Entry;
 };
-export function useEntryForm({ draft, onChange, save, revision }: Props) {
+export function useEntryForm({ draft, onChange, save, entry }: Props) {
   const { date, subject, tools, images } = draft;
   const {
-    data: { assignments },
+    data: { assignments, entries },
   } = useJournal();
   const assignment = draft.assignment;
   const latest = assignments[date] ?? null;
-  const changed = revision === undefined && latest !== assignment;
+  const moving = !!entry && date !== entry.date;
+  const occupied = moving && !!entries[date];
+  const changed = (!entry || moving) && latest !== assignment;
   const custom = draft.custom || !assignment;
   const [busy, setBusy] = useState(false);
-  const saveDisabled = !images.length || busy || changed;
+  const saveDisabled = !images.length || busy || changed || occupied;
   const [error, setError] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   function update(change: Partial<Draft>) {
@@ -45,7 +48,8 @@ export function useEntryForm({ draft, onChange, save, revision }: Props) {
     if (!prompt) return setError("Enter a drawing subject.");
     const data = new FormData();
     data.set("date", date);
-    data.set("revision", revision ?? "");
+    if (moving) data.set("sourceDate", entry.date);
+    data.set("revision", entry?.revision ?? "");
     data.set("prompt", prompt);
     data.set("expectedAssignment", assignment ?? "");
     data.set(
@@ -75,6 +79,23 @@ export function useEntryForm({ draft, onChange, save, revision }: Props) {
       setBusy(false);
     }
   }
+  const dateWarning = occupied ? (
+    <p role="alert">That date already has a check-in. Choose another date.</p>
+  ) : changed ? (
+    <div role="alert" className="flex flex-col items-center gap-2">
+      <p>
+        {latest
+          ? "The prompt changed to “" + latest + "”."
+          : "The scheduled prompt was removed."}
+      </p>
+      <Button
+        className="rounded-md px-3 py-2"
+        onClick={() => update({ assignment: latest })}
+      >
+        Update draft prompt
+      </Button>
+    </div>
+  ) : null;
   const promptChoice = assignment && (
     <Checkbox
       checked={custom}
@@ -109,7 +130,7 @@ export function useEntryForm({ draft, onChange, save, revision }: Props) {
       />
       <Button
         variant="upload"
-        className={revision === undefined ? "sm:flex-1" : "w-full py-2.5"}
+        className={!entry ? "sm:flex-1" : "w-full py-2.5"}
         onClick={() => picker.current?.click()}
       >
         <RiUploadLine size={16} aria-hidden="true" />
@@ -125,8 +146,7 @@ export function useEntryForm({ draft, onChange, save, revision }: Props) {
     busy,
     error,
     assignment,
-    latest,
-    changed,
+    dateWarning,
     custom,
     subjectProps,
     promptChoice,
@@ -143,8 +163,7 @@ export default function Editor(props: Props) {
     busy,
     error,
     assignment,
-    latest,
-    changed,
+    dateWarning,
     custom,
     subjectProps,
     promptChoice,
@@ -156,21 +175,7 @@ export default function Editor(props: Props) {
       onSubmit={submit}
     >
       <section className="flex w-full flex-1 flex-col items-center justify-center gap-4 py-4 sm:gap-6 sm:py-8">
-        {changed && (
-          <div role="alert" className="flex flex-col items-center gap-2">
-            <p>
-              {latest
-                ? "The prompt changed to “" + latest + "”."
-                : "The scheduled prompt was removed."}
-            </p>
-            <Button
-              className="rounded-md px-3 py-2"
-              onClick={() => update({ assignment: latest })}
-            >
-              Update draft prompt
-            </Button>
-          </div>
-        )}
+        {dateWarning}
         <div className="grid w-full grid-cols-1 place-items-center text-center font-prompt text-4xl leading-tight text-light-on-surface dark:text-dark-on-surface text-balance wrap-anywhere sm:text-6xl lg:text-[76px]">
           <h1
             aria-hidden={custom}

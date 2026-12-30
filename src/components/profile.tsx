@@ -6,6 +6,7 @@ import { journalTimeZone, label, type Entry } from "@/journal";
 import { useJournal } from "./journal-provider";
 import ManageTools from "./manage-tools";
 import Login from "./login";
+import CheckInDate from "./check-in-date";
 import { useEntryForm } from "./check-in-form";
 import { ImageGrid } from "./image-tray";
 import ToolPicker from "./tool-picker";
@@ -32,12 +33,15 @@ function EntryDate({ date }: { date: string }) {
 }
 
 function EditEntry({ entry, close }: { entry: Entry; close: () => void }) {
-  const { save } = useJournal();
+  const {
+    save,
+    data: { assignments },
+  } = useJournal();
   const [draft, setDraft] = useState(() => createDraft(entry.date, entry));
   const editor = useEntryForm({
     draft,
     onChange: setDraft,
-    revision: entry.revision,
+    entry,
     save: async (form) => {
       await save(form);
       close();
@@ -45,10 +49,31 @@ function EditEntry({ entry, close }: { entry: Entry; close: () => void }) {
   });
   return (
     <form className="flex flex-col gap-4" onSubmit={editor.submit}>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <EntryDate date={entry.date} />
-          <span className="max-[389px]:sr-only">
+          <CheckInDate
+            date={draft.date}
+            original={entry.date}
+            disabled={editor.busy}
+            onChange={(date) => {
+              const original = date === entry.date;
+              const assignment = original
+                ? entry.assignedPrompt
+                : (assignments[date] ?? null);
+              editor.update({
+                date,
+                assignment,
+                // Carry the visible caption forward, including a chosen daily prompt.
+                subject: original ? draft.subject : editor.subjectProps.value,
+                custom:
+                  !original ||
+                  entry.promptUsage !== "followed" ||
+                  draft.subject !== entry.prompt,
+                unknown: original && entry.promptUsage === "unknown",
+              });
+            }}
+          />
+          <span className="max-[459px]:sr-only">
             <Badge variant="editing">Editing</Badge>
           </span>
         </div>
@@ -71,6 +96,7 @@ function EditEntry({ entry, close }: { entry: Entry; close: () => void }) {
           </Button>
         </div>
       </div>
+      {editor.dateWarning}
       <EntryContent entry={entry} editor={editor} />
       {editor.error && <p role="alert">{editor.error}</p>}
     </form>
@@ -100,9 +126,11 @@ function EntryContent({
   editor?: ReturnType<typeof useEntryForm>;
 }) {
   const images = editor?.draft.images ?? entry.images;
-  const custom = editor
-    ? editor.custom && !!editor.assignment
-    : entry.promptUsage === "custom";
+  const assignment = editor ? editor.assignment : entry.assignedPrompt;
+  const custom = editor ? editor.custom : entry.promptUsage === "custom";
+  const unknown = editor
+    ? editor.draft.unknown
+    : entry.promptUsage === "unknown";
   return (
     <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-6">
       <div className="flex flex-col gap-2">
@@ -144,7 +172,7 @@ function EntryContent({
             <textarea
               {...editor.subjectProps}
               rows={1}
-              placeholder="What did you draw today?"
+              placeholder="What did you draw?"
               className="caption field-sizing-content w-full resize-none bg-transparent p-0 shadow-[0_1px_0] shadow-light-outline-variant focus:shadow-light-primary dark:shadow-dark-outline-variant dark:focus:shadow-dark-primary"
             />
             <ToolPicker
@@ -161,16 +189,19 @@ function EntryContent({
         )}
         <div className="flex flex-col gap-1 text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
           {editor?.promptChoice}
-          {custom && (
+          {custom && assignment && (
             <p className="wrap-anywhere">
-              Original prompt · {entry.assignedPrompt}
+              {editor && editor.draft.date !== entry.date
+                ? "Daily prompt · "
+                : "Original prompt · "}
+              {assignment}
             </p>
           )}
           {!editor && entry.promptUsage === "followed" && (
             <p>Followed the prompt</p>
           )}
-          {entry.promptUsage === "unknown" && <p>Prompt history unavailable</p>}
-          {entry.promptUsage === "unassigned" && <p>No prompt assigned</p>}
+          {unknown && <p>Prompt history unavailable</p>}
+          {!unknown && !assignment && <p>No prompt assigned</p>}
           <SaveTime label="Published" value={entry.createdAt} />
           {entry.updatedAt !== entry.createdAt && (
             <SaveTime label="Edited" value={entry.updatedAt} />
