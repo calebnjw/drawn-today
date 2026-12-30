@@ -21,15 +21,15 @@ Use the theme-aware lamplight text token for readable amber in Day mode. Reserve
 
 ## Journal layout and type
 
-- Put the existing calendar logo and Instrument Serif title on the left of the navbar. Day or Night and Profile sit on the right. The brand links home. Profile has an 8px Sage Signal dot when active.
-- Keep the date strip in its own row, 16px below the header. Show three days on phones and a full week on larger screens. A 6px dot marks a submitted day. Support both focus and hover for the calendar tooltip.
+- Put the circular calendar logo and Instrument Serif title on the left of the navbar. Day or Night and Profile sit on the right. The brand links home. Profile has an 8px Sage Signal dot when active.
+- Keep the date strip in its own full-width row, aligned to the header margins and 16px below it. Show three days on phones and a full week on larger screens. A 24px yellow circle marks the number of each submitted day. The sage outline marks the selected date independently. Support both focus and hover for the calendar tooltip.
 - Keep the daily prompt centered in the bundled Naturalist font. When a custom subject is selected, the prompt fades into a floating text cursor in the same position and typeface. This is the only handwritten element in the view. Use Instrument Serif for other page and primary section headings, Instrument Sans for controls, card titles and prose, and Fragment Mono with tabular numbers for dates and metadata.
 - Place Add tool first in both tool pickers. Center the daily actions underneath. Keep tool names readable by wrapping long labels.
 - Keep the Singapore clock at the left edge of the footer and About at the right. The header and footer have 16px vertical padding and one hairline each.
 
 ## Shared patterns
 
-- Controls and images have fixed 3px corners. Reserve fully rounded corners for the two sizes of status dot. Separate surfaces with hairlines and tonal changes. Avoid shadows and backdrop filters.
+- Controls and images have fixed 3px corners. The logo, submitted day numbers and route status dot are circular. Separate surfaces with hairlines and tonal changes. Avoid shadows and backdrop filters.
 - Use `InputField` and `TextareaField` with `next/form`. Except for the floating prompt editor, text fields have 8px top padding, zero side and bottom padding, and a single underline. Use a 2px Signal underline for focus and Alert for invalid input. Draft forms keep their values until a successful save.
 - Use `next/link` for navigation. Underline prose links with a 4px offset. Pair numbered index links with the right arrow. Use only line variants from `@remixicon/react`, sized at 14px for compact controls, 16px for labeled controls and 18px for standalone icon buttons.
 - Frame drawings with `.lw-frame` to reserve a tonal background during loading. Use `EmbedGate` for optional third-party scripts with a descriptive fallback. The journal itself has no third-party embeds. The inline theme initializer uses the request nonce and runs before paint.

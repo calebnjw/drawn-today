@@ -19,16 +19,16 @@ export default function Header() {
   const profile = usePathname() === "/profile";
   return (
     <header className="lw-header">
-      <div className="shell-width">
+      <div className="shell-width flex items-center justify-between">
         <Link href="/" className="journal-brand inline-flex items-center gap-2">
-          <span className="lw-frame size-7">
+          <span className="lw-frame journal-logo size-7 shrink-0">
             <Image
               src={logo}
               alt=""
               width={64}
               height={64}
               loading="eager"
-              className="size-7 scale-[1.85]"
+              className="size-full scale-[1.85]"
             />
           </span>
           Drawn Today

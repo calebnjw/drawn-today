@@ -366,6 +366,7 @@ test(
         checkJournalFooter(home);
         assert.match(home, /<html[^>]*class="dark"/);
         assert.match(home, /<header[^>]*lw-header/);
+        assert.doesNotMatch(home, /data-submitted="true"/);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         assert.match(home, /journal-brand[^>]*>.*?Drawn Today<\/a>/s);
         assert.match(home, /journal-prompt[^>]*><h1[^>]*>Draw a pair<\/h1>/);
@@ -611,6 +612,9 @@ test(
         assert.ok(info.width <= 256);
         const home = await page("/");
         assert.ok(home.includes(encodeURIComponent(imagePath)));
+        // Both the weekly and three-day calendars highlight the saved date.
+        const markers = home.match(/<span class="calendar-number" data-submitted="true">29<\/span>/g);
+        assert.equal(markers?.length, 2);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         checkJournalFooter(home);
         checkJournalFooter(await page(`/journal/${today}`));

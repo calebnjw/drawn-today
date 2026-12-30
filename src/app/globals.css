@@ -51,7 +51,7 @@
     font-weight: 500;
   }
   .shell-width {
-    @apply flex w-full items-center justify-between px-4 min-[1200px]:px-8;
+    @apply w-full px-4 min-[1200px]:px-8;
   }
   .page {
     @apply mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-16 sm:px-8;
@@ -77,6 +77,17 @@
   }
   .journal-brand:hover {
     color: var(--color-signal);
+  }
+  .calendar-number {
+    @apply grid size-6 shrink-0 place-items-center;
+  }
+  .journal-logo,
+  .calendar-number[data-submitted] {
+    border-radius: 50%;
+  }
+  .calendar-number[data-submitted] {
+    background-color: var(--color-submitted);
+    color: var(--color-on-submitted);
   }
   .journal-prompt {
     font: 400 clamp(36px, 7.5vw, 76px)/1.2 var(--font-annotation);

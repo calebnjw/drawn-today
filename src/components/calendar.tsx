@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { label, shift } from "@/journal";
 import { useJournal } from "./journal-provider";
 import { Button } from "./ui/button";
+
 const arrow = "size-9 shrink-0";
 const navigationIcon = { size: 18, "aria-hidden": true };
 
@@ -115,17 +116,19 @@ export default function Calendar({ selected }: { selected?: string }) {
     const content = (
       <>
         <span>{label(key, true)}</span>
-        <span>{number}</span>
-        {submitted && (
-          <span className="absolute bottom-1 size-1.5 rounded-dot bg-signal" />
-        )}
+        <span
+          className="calendar-number"
+          data-submitted={submitted || undefined}
+        >
+          {number}
+        </span>
       </>
     );
     return (
       <Button
         key={mobileSlot ?? key}
         variant="day"
-        className={`lw-mono relative h-12 min-w-0 flex-1 gap-2 ${mobile ? "overflow-hidden max-[380px]:h-14" : "max-md:h-14 max-md:flex-col max-md:gap-0"}`}
+        className={`lw-mono h-12 min-w-0 flex-1 gap-2 ${mobile ? "overflow-hidden max-[380px]:h-14" : "max-md:h-14 max-md:flex-col max-md:gap-0"}`}
         aria-label={label(key) + (submitted ? ", submitted" : "")}
         aria-pressed={key === date}
         aria-describedby={!mobile && hover === key ? tooltipId : undefined}
@@ -163,7 +166,7 @@ export default function Calendar({ selected }: { selected?: string }) {
     );
   }
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pt-4 sm:px-8">
+    <div className="shell-width pt-4">
       <div className="border-b border-hairline pb-4">
         <div
           role="group"
