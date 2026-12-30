@@ -1,6 +1,6 @@
 import "server-only";
 import { dangerouslyDeleteBySrcImage } from "@vercel/functions";
-import { createClient } from "@supabase/supabase-js";
+import { client } from "./session";
 import { createHash } from "node:crypto";
 import {
   imageUrl,
@@ -11,23 +11,7 @@ import {
   type ToolAction,
 } from "@/journal";
 
-export const cookie = "drawn-owner";
 const bucket = "drawn-today";
-
-function client(token?: string) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key?.startsWith("sb_publishable_"))
-    throw new Error("Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.");
-  return createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-    ...(token && { accessToken: async () => token }),
-  });
-}
 
 type Read = JournalView | { access: true } | { date: string; source: string };
 
@@ -67,7 +51,7 @@ export async function cloudLogin(email: string, password: string) {
     await db.auth.signOut({ scope: "local" });
     return null;
   }
-  return { token: data.session.access_token, maxAge: data.session.expires_in };
+  return data.session;
 }
 
 export async function cloudLogout(token: string) {

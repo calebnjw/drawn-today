@@ -31,7 +31,7 @@ Use a separate Supabase project for development to keep test submissions out of 
    SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
 
-4. Sign in through Profile using the Auth user's email and password. The app stores the access token in an HTTP-only cookie. Sign in again when it expires. Manage the account through Supabase Authentication. The database checks the owner UUID and active session on every write. Keep database passwords and secret keys out of the app.
+4. Sign in through Profile using the Auth user's email and password. Each browser stores separate HTTP-only access and refresh cookies. Page loads and journal requests renew the session when the access cookie expires, one minute before the JWT. The refresh cookie lasts 30 days from sign-in or the last renewal. Sign-out revokes only the current session. For multiple devices, leave Single session per user disabled in Supabase Auth settings. The default one-hour JWT lifetime works with renewal. Manage the account through Supabase Authentication. The database checks the owner UUID and active session on every write. Keep database passwords and secret keys out of the app.
 
 ### Production security
 

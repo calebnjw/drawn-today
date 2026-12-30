@@ -46,6 +46,56 @@ async function startJournal(t, env) {
   return { origin, url, post, signIn };
 }
 
+test("browsers renew independently across page loads, polling and logout", async (t) => {
+  const { env, email, password } = await journalBackend(t);
+  const { origin, url, signIn, post } = await startJournal(t, env);
+  const login = () => signIn(new URLSearchParams({ email, password }));
+  const get = (cookie, path = url) => fetch(path, { headers: { cookie } });
+  const cookies = (res) => res.headers.getSetCookie();
+  const renewal = (res) => {
+    const value = cookies(res).find((v) => v.startsWith("drawn-refresh="));
+    assert.match(value, /HttpOnly/i);
+    assert.match(value, /Max-Age=2592000/i);
+    return value.split(";")[0];
+  };
+  const first = await login();
+  const second = await login();
+  const both = cookies(first).map((v) => v.split(";")[0]).join("; ");
+  assert.equal((await get(both)).headers.get("set-cookie"), null);
+
+  // Omit the expired access cookie as the browser would.
+  const page = await get(renewal(first), origin + "/profile");
+  assert.match(await page.text(), /Submissions/);
+  assert.notEqual(renewal(page), renewal(first));
+  const poll = await get(renewal(page));
+  assert.equal((await poll.json()).signedIn, true);
+  assert.notEqual(renewal(poll), renewal(page));
+
+  const unchanged = await fetch(url, {
+    headers: {
+      cookie: renewal(poll),
+      "If-None-Match": poll.headers.get("etag"),
+    },
+  });
+  assert.equal(unchanged.status, 304);
+  const logout = await post(
+    new URLSearchParams({ action: "logout" }),
+    renewal(unchanged),
+  );
+  assert.equal(logout.status, 200);
+  assert.equal(cookies(logout).length, 2);
+  for (const value of cookies(logout)) assert.match(value, /^drawn-(owner|refresh)=;/);
+  assert.equal((await (await get(both)).json()).signedIn, false);
+  assert.equal((await (await get(renewal(second))).json()).signedIn, true);
+
+  const invalid = await get("drawn-refresh=invalid");
+  assert.equal((await invalid.json()).signedIn, false);
+  assert.equal(cookies(invalid).length, 2);
+  const busy = await get("drawn-refresh=busy");
+  assert.equal(busy.status, 503);
+  assert.equal(busy.headers.get("set-cookie"), null);
+});
+
 test("Profile pages share totals and the calendar loads only nearby captions", async (t) => {
   const { env, email, password, db } = await journalBackend(t);
   await db.exec(`

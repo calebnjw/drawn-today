@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { database } from "./database.mjs";
 
 export async function journalBackend(t, { legacyTools = false } = {}) {
-  const { db, owner, session, migrate } = await database(t);
+  const { db, owner, migrate } = await database(t);
   await migrate("202612290004_catalog");
   await migrate("202612290005_avif");
   await migrate("202612290006_history");
@@ -17,11 +17,13 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
   await db.exec(`insert into drawn.owner(user_id) values ('${owner}')`);
   const email = "test@example.com";
   const password = randomUUID();
-  const token = randomUUID();
+  const access = new Map();
+  const refresh = new Map();
   const files = new Map();
   const server = createServer(async (req, res) => {
     const route = req.url.split("?")[0];
-    const authorized = req.headers.authorization === "Bearer " + token;
+    const session = access.get(req.headers.authorization);
+    const authorized = Boolean(session);
     res.setHeader("Content-Type", "application/json");
     const json = (data, status = 200) => {
       res.writeHead(status);
@@ -37,21 +39,37 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
           ? JSON.parse(bytes)
           : {};
       if (route === "/auth/v1/token") {
-        if (body.email !== email || body.password !== password)
-          return json({ message: "Invalid credentials" }, 400);
-        await db.exec(
-          `insert into auth.sessions values ('${session}','${owner}') on conflict do nothing`,
-        );
+        let id;
+        if (req.url.includes("grant_type=refresh_token")) {
+          if (body.refresh_token === "busy")
+            return json({ message: "Rate limited" }, 429);
+          id = refresh.get(body.refresh_token);
+          if (!id) return json({ message: "Invalid refresh token" }, 400);
+          refresh.delete(body.refresh_token);
+        } else {
+          if (body.email !== email || body.password !== password)
+            return json({ message: "Invalid credentials" }, 400);
+          id = randomUUID();
+          await db.query("insert into auth.sessions values ($1,$2)", [id, owner]);
+        }
+        const token = randomUUID();
+        const renewal = randomUUID();
+        access.set("Bearer " + token, id);
+        refresh.set(renewal, id);
         return json({
           user: { id: owner, email },
           access_token: token,
-          refresh_token: "unused",
+          refresh_token: renewal,
           expires_in: 3600,
           token_type: "bearer",
         });
       }
       if (route === "/auth/v1/logout" && authorized) {
-        await db.exec("delete from auth.sessions");
+        if (!req.url.includes("scope=local"))
+          return json({ message: "Expected local sign-out" }, 400);
+        await db.query("delete from auth.sessions where id = $1", [session]);
+        for (const [key, id] of refresh)
+          if (id === session) refresh.delete(key);
         return json({});
       }
       if (route.startsWith("/rest/v1/rpc/")) {

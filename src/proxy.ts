@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { withSession } from "@/server/session";
 
 export function proxy(request: NextRequest) {
+  return withSession(request, pageResponse);
+}
+
+function pageResponse(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const dev = process.env.NODE_ENV === "development";
   const storage = process.env.SUPABASE_URL;

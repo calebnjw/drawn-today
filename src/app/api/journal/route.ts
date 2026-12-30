@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import sharp, { type Metadata, type Sharp } from "sharp";
+import { clearSession, cookie, withSession } from "@/server/session";
 import { error, json, readForm, validOrigin } from "@/server/forms";
 import {
   countError,
@@ -12,7 +13,6 @@ import {
 } from "@/image-upload";
 import {
   snapshot,
-  cookie,
   photoResponse,
   manageTool,
   moveTool,
@@ -84,6 +84,10 @@ function state(req: NextRequest, savedDay?: string) {
 export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get("image");
   if (id) return photoResponse(id);
+  return withSession(req, readJournal);
+}
+
+async function readJournal(req: NextRequest) {
   const current = await state(req);
   const headers = {
     ETag: '"' + current.version + '"',
@@ -96,6 +100,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (!validOrigin(req)) return error("Invalid request", 403);
+  return withSession(req, writeJournal);
+}
+
+async function writeJournal(req: NextRequest) {
   // Authenticate before buffering large uploads, including those without a length.
   const length = Number(req.headers.get("content-length"));
   const formOverhead = 128 * 1024;
@@ -120,7 +128,7 @@ export async function POST(req: NextRequest) {
   if (action === "logout") {
     if (token) await cloudLogout(token);
     const res = json({ ok: true });
-    res.cookies.delete(cookie);
+    clearSession(res);
     return res;
   }
   if (!token) return error("Sign in as the owner to save.", 401);
