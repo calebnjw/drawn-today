@@ -4,7 +4,7 @@
 
 ## Make it yours
 
-Start with `npm ci`. The [versioned Index archive](./vendor/calebnjw-index-0.2.0.tgz) contains the default CSS, compiled React components and type declarations. The app loads these files locally. You can change the journal without access to the private Index source repository. A CSS file alone would leave the React imports unresolved.
+Start with `npm ci`. The [versioned Index archive](./vendor/calebnjw-index-0.3.0.tgz) contains the default CSS, compiled React components and type declarations. The app loads these files locally. You can change the journal without access to the private Index source repository. A CSS file alone would leave the React imports unresolved.
 
 ### Replace the branding
 
@@ -20,9 +20,15 @@ Start with `npm ci`. The [versioned Index archive](./vendor/calebnjw-index-0.2.0
 
 Keep the internal `drawn-today` bucket name when you rename the site. Storage policies, the server and the upload policy use that identifier.
 
+### Choose the site width
+
+Set `--site-max-width` in the `:root` block of [globals.css](./src/app/globals.css). Drawn Today uses `var(--site-width-gallery)` (1440px). Index also offers `--site-width-reading` (1024px), `--site-width-editorial` (1200px), `--site-width-general` (1280px, the default) and `--site-width-dashboard` (1600px).
+
+The navbar, date strip and footer use `max-w-site`. The About popover follows the same token. The artwork and Profile keep their narrower limits.
+
 ### Change the colors
 
-Open [`src/app/globals.css`](./src/app/globals.css). Keep the Tailwind and Index imports first. The existing `:root` block sets the journal's submitted-date circle. For example, replace that block with this one to use a peach marker and warm accents for selected tools, links and focus outlines.
+Open [`src/app/globals.css`](./src/app/globals.css). Keep the Tailwind and Index imports first. The existing `:root` block sets the journal's submitted-date circle. For example, update the color declarations in that block as shown below to use a peach marker and warm accents for selected tools, links and focus outlines.
 
 ```css
 :root {
@@ -93,7 +99,7 @@ Use the theme-aware lamplight text token for readable amber in Day mode. Reserve
 
 ## Journal layout and type
 
-- Center the navbar, date strip and footer content within 1440px, including horizontal padding. Keep the background and dividers full width.
+- Center the navbar, date strip and footer content within the [site width](#choose-the-site-width), including horizontal padding. Keep the background and dividers full width.
 - Put the circular calendar logo and Instrument Serif title on the left of the navbar. Day or Night and Profile sit on the right. The brand links home. The active Profile link uses weight 600 and `aria-current="page"`.
 - Keep the date strip in its own row, aligned to the header margins and 16px below it. Extend the bottom hairline to both edges of the viewport. Show three days on phones and a full week on larger screens.
 - Keep Today inline after the arrows. In the three-day view, give all three icon buttons a 44 × 48px target and reduce the gaps to 4px below 360px. In the week view, keep the compact 36px buttons. Use 18px icons with “Back to today” as the calendar button’s accessible label and tooltip. Disable it on the current day to keep the row stable.
