@@ -389,6 +389,22 @@ test(
     const profile = await page("/profile", cookie);
     assert.match(profile, /Original prompt · (<!-- -->)?Draw a pair/);
     assert.match(profile, /0% \(0 of 1\)/);
+    await t.test("Profile defers the editor and tool list", async () => {
+      assert.match(profile, /Manage Tools/);
+      assert.match(profile, />Edit<\/button>/);
+      assert.doesNotMatch(profile, /aria-label="Reorder |Change check-in date/);
+
+      // Check only the scripts requested on initial load. The editor and
+      // drag-and-drop announcements belong in the on-demand chunks.
+      const scripts = [
+        ...profile.matchAll(/<script\b[^>]* src="(\/_next\/static\/[^"]+\.js)"/g),
+      ];
+      assert.ok(scripts.length);
+      const initial = await Promise.all(scripts.map(([, path]) => page(path)));
+      assert.ok(initial.some((js) => js.includes("Submissions")));
+      for (const js of initial)
+        assert.doesNotMatch(js, /Change check-in date|Move cancelled/);
+    });
     const rename = new URLSearchParams({
       action: "tool",
       id: toolIds[0],
