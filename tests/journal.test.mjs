@@ -364,6 +364,8 @@ test(
       for (const font of ["Instrument+Serif", "Instrument+Sans", "Fragment+Mono"]) {
         assert.ok(credits.includes(`href="https://fonts.google.com/specimen/${font}"`));
       }
+      assert.ok(credits.includes("by Rodrigo Fuenzalida and Jordan Egstad"));
+      assert.ok(credits.includes("by Wei Huang and URW Design Studio"));
       assert.ok(credits.includes('href="https://remixicon.com/"'));
       assert.ok(credits.includes("Google AI"));
     }

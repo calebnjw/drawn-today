@@ -4,8 +4,6 @@ import { ExternalLink } from "./ui/button";
 import { Clock } from "./ui/clock";
 import { TextPopover } from "./ui/text-popover";
 
-const typefaces = ["Instrument Serif", "Instrument Sans", "Fragment Mono"];
-
 function Credits() {
   return (
     <details className="group border-t border-hairline">
@@ -18,16 +16,32 @@ function Credits() {
         />
       </summary>
       <ul className="mt-2 space-y-2 text-on-surface-muted">
-        <li className="flex flex-wrap gap-x-3 gap-y-1">
-          {typefaces.map((name) => (
-            <ExternalLink
-              key={name}
-              inline
-              href={`https://fonts.google.com/specimen/${name.replaceAll(" ", "+")}`}
-            >
-              {name}
-            </ExternalLink>
-          ))}
+        <li className="text-pretty">
+          <ExternalLink
+            inline
+            href="https://fonts.google.com/specimen/Instrument+Serif"
+          >
+            Instrument Serif
+          </ExternalLink>{" "}
+          and{" "}
+          <ExternalLink
+            inline
+            href="https://fonts.google.com/specimen/Instrument+Sans"
+          >
+            Instrument Sans
+          </ExternalLink>{" "}
+          <span className="block text-balance">
+            by Rodrigo Fuenzalida and Jordan Egstad
+          </span>
+        </li>
+        <li className="text-balance">
+          <ExternalLink
+            inline
+            href="https://fonts.google.com/specimen/Fragment+Mono"
+          >
+            Fragment Mono
+          </ExternalLink>{" "}
+          by Wei Huang and URW Design Studio
         </li>
         <li>
           <ExternalLink inline href="https://typeheist.co/font/naturalist/">
