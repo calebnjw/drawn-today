@@ -4,24 +4,18 @@ import Form from "next/form";
 import { useActionState, useId, useState } from "react";
 import { useJournal } from "./journal-provider";
 
-export default function Login({
-  onSuccess,
-}: {
-  onSuccess?: () => Promise<void>;
-}) {
+export default function Login() {
   const { signIn } = useJournal();
   const [visible, setVisible] = useState(false);
   const [forgot, setForgot] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const passwordId = useId();
-  const Heading = onSuccess ? "h2" : "h1";
   // A function action keeps credentials out of the URL and retains /api/login's POST flow.
   const [, submit, busy] = useActionState(async (_: void, form: FormData) => {
     setError("");
     try {
       await signIn(form);
-      await onSuccess?.();
     } catch (err) {
       setError((err as Error).message);
     }
@@ -34,13 +28,11 @@ export default function Login({
       onChange={() => setError("")}
     >
       <div>
-        <Heading className="index-display text-[40px] leading-[1.1]">
+        <h1 className="index-display text-[40px] leading-[1.1]">
           Sign in to Sketchbook
-        </Heading>
+        </h1>
         <p className="mt-3 text-body-md text-on-surface-muted">
-          {onSuccess
-            ? "Sign in to submit your drawing."
-            : "Sign in to edit your past drawing prompts, tools, and uploaded images."}
+          Sign in to start today’s check-in, upload drawings, and edit past entries.
         </p>
       </div>
       <label className="flex flex-col">

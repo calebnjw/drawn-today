@@ -332,7 +332,9 @@ test(
     await t.test(
       "missing prompts stay empty and scheduled days show the prompt",
       async () => {
-        assert.match(await page("/"), /Draw a pair/);
+        const current = await page("/");
+        assert.match(current, /<h1 class="journal-prompt">Draw a pair<\/h1>/);
+        assert.match(current, /<p class="index-helper">No check-in on this day<\/p>/);
         const scheduled = await page("/journal/2026-12-28");
         assert.match(scheduled, /Draw something with wings/);
         assert.match(scheduled, /<p class="index-helper">No check-in on this day<\/p>/);
@@ -341,8 +343,8 @@ test(
         assert.doesNotMatch(past, /text-prompt-mobile/);
         await db.exec("delete from public.prompts where day='2026-12-29'");
         const gap = await page("/");
-        assert.match(gap, /aria-label="Drawing subject"/);
-        assert.doesNotMatch(gap, /I drew something different/);
+        assert.match(gap, /No check-in on this day/);
+        assertReadOnly(gap);
         await db.exec(
           "insert into public.prompts values ('2026-12-29','Draw a pair')",
         );
@@ -350,6 +352,12 @@ test(
     );
     const refresh = (version, cookie = "") =>
       fetch(url, { headers: { "If-None-Match": '"' + version + '"', cookie } });
+    function assertReadOnly(html) {
+      assert.doesNotMatch(
+        html,
+        /type="file"|Upload Images|Submit Check-in|Tools and mediums|Drawing subject|I drew something different/,
+      );
+    }
     function checkJournalFooter(html) {
       const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0];
       assert.ok(footer);
@@ -386,7 +394,7 @@ test(
         assert.ok(nav);
         assert.match(nav, /<a(?=[^>]*href="\/profile")[^>]*\bindex-nav-link\b/);
         assert.match(nav, /<button[^>]*\bindex-nav-link index-theme-toggle\b/);
-        assert.match(home, /Submit Check-in/);
+        assertReadOnly(home);
         const mobile = home.split('aria-label="Three-day navigation"')[1];
         const navigationIcons = mobile.match(
           /<button[^>]+aria-label="(?:Previous day|Next day|Back to today)"[^>]*>/g,
@@ -410,11 +418,6 @@ test(
         assert.doesNotMatch(home, /data-submitted="true"/);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         assert.match(home, /journal-brand[^>]*>.*?Drawn Today<\/a>/s);
-        assert.match(home, /journal-prompt[^>]*><h1[^>]*>Draw a pair<\/h1>/);
-        assert.match(
-          home,
-          /aria-label="Tools and mediums"[^>]*\boverflow-x-auto\b[^>]*><button[^>]*>.*?Add tool<\/button>/s,
-        );
         assert.equal(home.match(/href="\/"/g)?.length, 1);
         const profile = await page("/profile");
         assert.match(profile, /Sign in to Sketchbook/);
@@ -446,6 +449,35 @@ test(
     assert.equal(login.headers.get("cache-control"), "no-store");
     assert.match(login.headers.get("set-cookie"), /HttpOnly/i);
     const cookie = login.headers.get("set-cookie").split(";")[0];
+    await t.test("only the owner can start a check-in or stage an image", async () => {
+      const home = await page("/", cookie);
+      assert.match(home, /Submit Check-in/);
+      assert.match(home, /type="file"/);
+      assert.match(home, /Upload Images/);
+      assert.match(home, /I drew something different/);
+      assert.match(
+        home,
+        /aria-label="Tools and mediums"[^>]*\boverflow-x-auto\b[^>]*><button[^>]*>.*?Add tool<\/button>/s,
+      );
+      await db.exec("delete from public.prompts where day='2026-12-29'");
+      const gap = await page("/", cookie);
+      assert.match(gap, /aria-label="Drawing subject"/);
+      assert.doesNotMatch(gap, /I drew something different/);
+      await db.exec(
+        "insert into public.prompts values ('2026-12-29','Draw a pair')",
+      );
+
+      // Keep the session valid while a different account owns the journal.
+      const other = randomUUID();
+      const owner = (await db.query("select user_id from drawn.owner")).rows[0];
+      await db.query("insert into auth.users values ($1)", [other]);
+      await db.query("update drawn.owner set user_id = $1", [other]);
+      assertReadOnly(await page("/", cookie));
+      const stage = new URLSearchParams({ action: "stage" });
+      assert.equal((await post(stage, cookie)).status, 401);
+      assert.equal((await post(entry, cookie)).status, 401);
+      await db.query("update drawn.owner set user_id = $1", [owner.user_id]);
+    });
     await t.test(
       "a new session invalidates the anonymous snapshot",
       async () => {
@@ -803,7 +835,8 @@ test(
         assert.deepEqual(entries[date].images, original.images);
         assert.deepEqual(entries[date].toolIds, original.toolIds);
         assert.match(await page("/journal/" + date), /Open sky/);
-        assert.match(await page("/"), /Submit Check-in/);
+        assertReadOnly(await page("/"));
+        assert.match(await page("/", cookie), /Submit Check-in/);
         assert.equal((await post(move, cookie)).status, 409);
 
         const gap = new URLSearchParams(move);
@@ -833,6 +866,11 @@ test(
       (await post(new URLSearchParams({ action: "logout" }), cookie)).status,
       200,
     );
+    assertReadOnly(await page("/", cookie));
+    assert.equal(
+      (await post(new URLSearchParams({ action: "stage" }), cookie)).status,
+      401,
+    );
     assert.equal((await post(entry, cookie)).status, 401);
   },
 );
@@ -843,11 +881,13 @@ test("Supabase staging validates the downloaded object before publishing", async
   const path = "staging/" + randomUUID();
   let type = "image/png";
   let bytes = jpeg;
+  let storageRequests = 0;
   let downloads = 0;
   const writes = [];
   const storage = createServer(async (req, res) => {
     const route = req.url.split("?")[0];
     res.setHeader("Content-Type", "application/json");
+    if (route.startsWith("/storage/")) storageRequests++;
     if (route === "/rest/v1/rpc/journal_view") {
       res.end(
         JSON.stringify({
@@ -897,7 +937,17 @@ test("Supabase staging validates the downloaded object before publishing", async
     [path]: "sketch.jpg",
   });
   const cookie = "drawn-owner=owner";
-  assert.equal((await post(form)).status, 401);
+  await t.test("unauthorized uploads never reach Storage", async () => {
+    const stage = new URLSearchParams({ action: "stage" });
+    const direct = new FormData();
+    for (const [key, value] of form) direct.set(key, value);
+    direct.set("images", new Blob([jpeg], { type: "image/jpeg" }), "sketch.jpg");
+    for (const visitor of ["", "drawn-owner=visitor"]) {
+      for (const body of [stage, form, direct])
+        assert.equal((await post(body, visitor)).status, 401);
+    }
+    assert.equal(storageRequests, 0);
+  });
   form.append("images", path);
   assert.equal((await post(form, cookie)).status, 400);
   assert.equal(downloads, 0);

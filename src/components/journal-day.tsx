@@ -48,12 +48,13 @@ function Gallery({ entry }: { entry: Entry }) {
     </div>
   );
 }
-export default function JournalDay({ date }: { date: string }) {
+export default function JournalDay({ date: selected }: { date?: string }) {
   const {
     data: { entries, today, assignments },
   } = useJournal();
+  const date = selected ?? today;
   const entry = entries[date];
-  if (date > today || (date === today && !entry)) redirect("/");
+  if (date > today || (selected === today && !entry)) redirect("/");
   return (
     <main className="page items-center justify-center gap-4 py-4 text-center sm:py-[clamp(1rem,20dvh-6rem,4rem)] [@media(height<37.5rem)]:gap-2">
       <time className="index-mono text-on-surface-muted" dateTime={date}>

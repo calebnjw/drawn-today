@@ -31,6 +31,7 @@ export function useJournal() {
 }
 
 class Conflict extends Error {}
+class SignedOut extends Error {}
 
 async function post<T>(body: FormData, path = "/api/journal"): Promise<T> {
   const response = await fetch(path, {
@@ -40,6 +41,8 @@ async function post<T>(body: FormData, path = "/api/journal"): Promise<T> {
   });
   if (path === "/api/login" && response.status === 429)
     throw new Error("Too many sign-in attempts. Try again in one minute.");
+  if (response.status === 401 && path !== "/api/login")
+    throw new SignedOut("Sign in as the owner to save.");
   if (response.status === 409)
     throw new Conflict((await response.json()).error);
   if (!response.ok)
@@ -144,7 +147,9 @@ export default function JournalProvider({
     try {
       setData(await request);
     } catch (error) {
-      if (error instanceof Conflict) {
+      if (error instanceof SignedOut) {
+        clearSession();
+      } else if (error instanceof Conflict) {
         const latest = await fetch(endpoint, { cache: "no-store" }).catch(
           () => null,
         );
@@ -166,20 +171,21 @@ export default function JournalProvider({
   }
   async function signIn(form: FormData) {
     await post(form, "/api/login");
-    if ("page" in view) {
-      const response = await fetch(endpoint, { cache: "no-store" });
-      if (!response.ok)
-        throw new Error("Could not load submissions. Reload the page.");
-      setData(await response.json());
-    } else {
-      setData((old) => ({ ...old, signedIn: true, version: "" }));
-    }
+    const response = await fetch(endpoint, { cache: "no-store" });
+    if (!response.ok)
+      throw new Error("Could not load submissions. Reload the page.");
+    setData(await response.json());
+    // Discard the read-only Today page cached before sign-in.
+    router.refresh();
   }
   async function signOut() {
     const form = new FormData();
     form.set("action", "logout");
     await post(form);
-    // Clear cached Profile pages before the user navigates back.
+    clearSession();
+  }
+  function clearSession() {
+    // Clear cached owner pages before the user navigates back.
     router.refresh();
     setData((old) => ({
       ...old,

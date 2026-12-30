@@ -31,7 +31,7 @@ The default **Index** stylesheet and React components ship in [a versioned packa
 
 These screenshots show the licensed Naturalist font, a sample drawing and a local test account.
 
-- **Today** (`/`) shows the prompt or the finished drawing. Swipe the tool row to see more tools. Drafts survive in-app navigation until you reload or close the tab.
+- **Today** (`/`) shows the prompt or the finished drawing. Sign in through **Profile** to start a draft and select images. Drafts survive in-app navigation until you reload or close the tab.
 - **Journal** (`/journal/YYYY-MM-DD`) opens a day directly. A yellow circle marks a submission. Use the calendar icon to return to today.
 - **Profile** (`/profile`) lets the owner revise a caption, reorder images, move a check-in to another day and manage tools.
 - **Day and Night** switch the theme. The journal opens in Night mode and remembers the choice in your browser.
