@@ -46,7 +46,7 @@ export default function Header() {
               className="size-8 scale-[1.85] brightness-[1.04] contrast-[1.06]"
             />
           </span>
-          Drawn Today
+          <span className="lg:sr-only">Drawn Today</span>
         </Link>
         <nav
           className="flex items-center gap-2 max-[360px]:gap-0"
