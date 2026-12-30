@@ -23,6 +23,9 @@ import { Button } from "./ui/button";
 
 const arrow = "size-9 shrink-0";
 const navigationIcon = { size: 18, "aria-hidden": true };
+// A weekday, the gap and the 24px date marker need 56px inside the padding.
+const dayLabel =
+  "inline-flex flex-col items-center @min-[3.5rem]:flex-row @min-[3.5rem]:gap-2";
 
 // Keep each mobile label's last date when a new day mounts its own calendar.
 const PreviousDays = createContext<
@@ -76,10 +79,7 @@ function MobileDayLabel({
   }, [date, remember, slot]);
 
   return (
-    <span
-      ref={labelRef}
-      className="inline-flex items-center gap-2 max-[380px]:flex-col max-[380px]:gap-0"
-    >
+    <span ref={labelRef} className={dayLabel}>
       {children}
     </span>
   );
@@ -128,7 +128,7 @@ export default function Calendar({ selected }: { selected?: string }) {
       <Button
         key={mobileSlot ?? key}
         variant="day"
-        className={`lw-mono h-12 min-w-0 flex-1 gap-2 ${mobile ? "overflow-hidden max-[380px]:h-14" : "max-md:h-14 max-md:flex-col max-md:gap-0"}`}
+        className="lw-mono @container min-h-12 min-w-0 flex-1 overflow-hidden px-4 py-1.5 sm:max-md:px-2"
         aria-label={label(key) + (submitted ? ", submitted" : "")}
         aria-pressed={key === date}
         aria-describedby={!mobile && hover === key ? tooltipId : undefined}
@@ -160,7 +160,7 @@ export default function Calendar({ selected }: { selected?: string }) {
             {content}
           </MobileDayLabel>
         ) : (
-          content
+          <span className={dayLabel}>{content}</span>
         )}
       </Button>
     );
