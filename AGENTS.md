@@ -8,9 +8,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Feature branches
+## Feature branches and worktrees
 
-Create and switch to a new Git branch before starting each new feature.
+Before starting each new feature, create a dedicated Git worktree with a new branch based on the latest `main` unless the user specifies another base. Make and test all feature changes in that worktree. Reuse it for follow-up work on the same feature and leave other checkouts untouched.
 
 ## Component reuse
 
