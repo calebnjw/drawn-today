@@ -188,17 +188,20 @@ test(
       assert.ok(footer);
       assert.match(footer, /singapore,/);
       assert.ok(footer.includes(">about</button>"));
-      const credits = footer.match(/<details\b[^>]*>(.*?)<\/details>/s)?.[1];
+      const about = footer.match(/<div\b[^>]*popover="auto".*?<\/div>/s)?.[0];
+      assert.ok(about);
+      assert.doesNotMatch(footer.replace(about, ""), /<a\b/);
+      assert.ok(about.includes('href="https://calebnjw.com"'));
+      assert.ok(about.includes(">calebnjw.com"));
+      assert.ok(about.includes('href="https://github.com/calebnjw/drawn-today"'));
+      assert.ok(about.includes(">github"));
+      const credits = about.match(/<details\b[^>]*>(.*?)<\/details>/s)?.[1];
       assert.ok(credits);
       assert.match(credits, /<summary\b[^>]*>credits/);
       assert.ok(credits.includes('href="https://typeheist.co/font/naturalist/"'));
       assert.ok(credits.includes('href="https://www.ibm.com/plex/"'));
       assert.ok(credits.includes('href="https://remixicon.com/"'));
       assert.ok(credits.includes("Google AI"));
-      assert.ok(footer.includes('href="https://calebnjw.com"'));
-      assert.ok(footer.includes(">calebnjw.com</a>"));
-      assert.ok(footer.includes('href="https://github.com/calebnjw/drawn-today"'));
-      assert.ok(footer.includes(">github</a>"));
     }
     await t.test(
       "initial views render directly at their own URLs",
