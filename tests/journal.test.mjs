@@ -378,7 +378,14 @@ test(
         checkJournalFooter(home);
         assert.match(home, /<html[^>]*class="dark"/);
         assert.match(home, /<header[^>]*index-header/);
-        assert.match(home, /<button[^>]*aria-label="Back to today"[^>]*disabled[^>]*><svg/);
+        const todayButtons = home.match(
+          /<button[^>]*aria-label="Back to today"[^>]*>.*?<\/button>/gs,
+        );
+        assert.equal(todayButtons?.length, 2);
+        for (const button of todayButtons) {
+          assert.match(button, /\bindex-button-icon\b/);
+          assert.match(button, /disabled[^>]*><svg.*<\/svg><\/button>$/s);
+        }
         assert.doesNotMatch(home, /data-submitted="true"/);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         assert.match(home, /journal-brand[^>]*>.*?Drawn Today<\/a>/s);

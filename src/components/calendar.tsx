@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { label, shift } from "@/journal";
 import { useJournal } from "./journal-provider";
 
-const arrow = "size-9 shrink-0";
+const navigationButton = "size-9 shrink-0";
 const navigationIcon = { size: 18, "aria-hidden": true };
 // A weekday, the gap and the 24px date marker need 56px inside the padding.
 const dayLabel =
@@ -166,6 +166,19 @@ export default function Calendar({ selected }: { selected?: string }) {
       </Button>
     );
   }
+  const todayButton = (
+    <Button
+      variant="icon"
+      className={navigationButton}
+      aria-label="Back to today"
+      title="Back to today"
+      disabled={date === today}
+      onClick={() => go(today)}
+    >
+      <RiCalendarEventLine {...navigationIcon} />
+    </Button>
+  );
+
   return (
     <div className="border-b border-hairline">
       <div className="shell-width py-4">
@@ -177,7 +190,7 @@ export default function Calendar({ selected }: { selected?: string }) {
           <div className="flex gap-1">
             <Button
               variant="icon"
-              className={arrow}
+              className={navigationButton}
               aria-label="Previous week"
               onClick={() => go(shift(date, -7))}
             >
@@ -185,7 +198,7 @@ export default function Calendar({ selected }: { selected?: string }) {
             </Button>
             <Button
               variant="icon"
-              className={arrow}
+              className={navigationButton}
               aria-label="Previous day"
               onClick={() => go(previousDay)}
             >
@@ -198,7 +211,7 @@ export default function Calendar({ selected }: { selected?: string }) {
           <div className="flex gap-1">
             <Button
               variant="icon"
-              className={arrow}
+              className={navigationButton}
               aria-label="Next day"
               disabled={date === today}
               onClick={() => go(nextDay)}
@@ -207,7 +220,7 @@ export default function Calendar({ selected }: { selected?: string }) {
             </Button>
             <Button
               variant="icon"
-              className={arrow}
+              className={navigationButton}
               aria-label="Next week"
               disabled={shift(monday, 7) > today}
               onClick={() => go(shift(date, 7))}
@@ -215,15 +228,7 @@ export default function Calendar({ selected }: { selected?: string }) {
               <RiSkipRightLine {...navigationIcon} />
             </Button>
           </div>
-          <Button
-            compact
-            className="ml-2 gap-1.5"
-            disabled={date === today}
-            onClick={() => go(today)}
-          >
-            <RiCalendarEventLine size={16} aria-hidden="true" />
-            Today
-          </Button>
+          {todayButton}
         </div>
         <div
           role="group"
@@ -232,7 +237,7 @@ export default function Calendar({ selected }: { selected?: string }) {
         >
           <Button
             variant="icon"
-            className={arrow}
+            className={navigationButton}
             aria-label="Previous day"
             onClick={() => go(previousDay)}
           >
@@ -243,22 +248,14 @@ export default function Calendar({ selected }: { selected?: string }) {
           </div>
           <Button
             variant="icon"
-            className={arrow}
+            className={navigationButton}
             aria-label="Next day"
             disabled={date === today}
             onClick={() => go(nextDay)}
           >
             <RiArrowRightSLine {...navigationIcon} />
           </Button>
-          <Button
-            className="size-9 shrink-0"
-            aria-label="Back to today"
-            title="Back to today"
-            disabled={date === today}
-            onClick={() => go(today)}
-          >
-            <RiCalendarEventLine {...navigationIcon} />
-          </Button>
+          {todayButton}
         </div>
       </div>
       <div
