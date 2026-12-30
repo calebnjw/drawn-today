@@ -378,11 +378,15 @@ test(
         checkJournalFooter(home);
         assert.match(home, /<html[^>]*class="dark"/);
         assert.match(home, /<header[^>]*index-header/);
+        assert.match(home, /<button[^>]*aria-label="Back to today"[^>]*disabled[^>]*><svg/);
         assert.doesNotMatch(home, /data-submitted="true"/);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         assert.match(home, /journal-brand[^>]*>.*?Drawn Today<\/a>/s);
         assert.match(home, /journal-prompt[^>]*><h1[^>]*>Draw a pair<\/h1>/);
-        assert.match(home, /aria-label="Tools and mediums"[^>]*><button[^>]*>.*?Add tool<\/button>/s);
+        assert.match(
+          home,
+          /aria-label="Tools and mediums"[^>]*\boverflow-x-auto\b[^>]*><button[^>]*>.*?Add tool<\/button>/s,
+        );
         assert.equal(home.match(/href="\/"/g)?.length, 1);
         const profile = await page("/profile");
         assert.match(profile, /Sign in to Sketchbook/);
@@ -627,6 +631,8 @@ test(
         assert.ok(home.includes(encodeURIComponent(imagePath)));
         const figure = home.match(/<figure\b.*?<\/figure>/s)?.[0];
         assert.ok(figure);
+        assert.match(figure, /<img\b[^>]*\bindex-frame\b/);
+        assert.match(home, /<span\b[^>]*\bindex-chip-tag\b[^>]*>Film<\/span>/);
         assert.match(
           figure,
           /<img\b.*?<figcaption><h1[^>]*>Blue sky<\/h1><\/figcaption>/s,

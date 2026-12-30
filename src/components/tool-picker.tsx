@@ -85,11 +85,12 @@ export default function ToolPicker({
       Add tool
     </Chip>
   );
+  // Extend the scroll area by 4px on each side for the keyboard focus outline.
   return (
     <div
       role="group"
       aria-label="Tools and mediums"
-      className={`flex max-w-full flex-wrap items-center gap-2 ${savedIds ? "" : "justify-center"}`}
+      className="-m-1 flex max-w-[calc(100%+0.5rem)] scroll-px-1 items-center gap-2 overflow-x-auto overscroll-x-contain p-1"
     >
       {addTool}
       {options.map(({ label, value: tool }) => {
@@ -97,6 +98,7 @@ export default function ToolPicker({
         return (
           <Chip
             variant="filter"
+            className="max-w-none shrink-0 whitespace-nowrap"
             key={"id" in tool ? tool.id : "new:" + tool.name}
             selected={active}
             onClick={() =>

@@ -14,6 +14,7 @@ import {
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
+  RiCalendarEventLine,
   RiSkipLeftLine,
   RiSkipRightLine,
 } from "@remixicon/react";
@@ -128,7 +129,7 @@ export default function Calendar({ selected }: { selected?: string }) {
       <Button
         key={mobileSlot ?? key}
         variant="plain"
-        className="index-mono calendar-day @container min-h-12 min-w-0 flex-1 overflow-hidden px-4 py-1.5 sm:max-md:px-2"
+        className="index-mono calendar-day @container min-h-12 min-w-0 flex-1 overflow-hidden px-4 py-1.5 max-[360px]:px-2 sm:max-md:px-2"
         aria-label={label(key) + (submitted ? ", submitted" : "")}
         aria-pressed={key === date}
         aria-describedby={!mobile && hover === key ? tooltipId : undefined}
@@ -216,10 +217,11 @@ export default function Calendar({ selected }: { selected?: string }) {
           </div>
           <Button
             compact
-            className="ml-2"
+            className="ml-2 gap-1.5"
             disabled={date === today}
             onClick={() => go(today)}
           >
+            <RiCalendarEventLine size={16} aria-hidden="true" />
             Today
           </Button>
         </div>
@@ -248,14 +250,16 @@ export default function Calendar({ selected }: { selected?: string }) {
           >
             <RiArrowRightSLine {...navigationIcon} />
           </Button>
+          <Button
+            className="size-9 shrink-0"
+            aria-label="Back to today"
+            title="Back to today"
+            disabled={date === today}
+            onClick={() => go(today)}
+          >
+            <RiCalendarEventLine {...navigationIcon} />
+          </Button>
         </div>
-        {date !== today && (
-          <div className="mt-3 text-center sm:hidden">
-            <Button variant="text" onClick={() => go(today)}>
-              Back to today
-            </Button>
-          </div>
-        )}
       </div>
       <div
         id={tooltipId}
