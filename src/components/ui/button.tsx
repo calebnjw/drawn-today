@@ -60,14 +60,21 @@ export function ButtonLink({
 
 export function ExternalLink({
   className = "",
+  inline = false,
   ...props
-}: Omit<ComponentProps<"a">, "target" | "rel"> & { href: string }) {
+}: Omit<ComponentProps<"a">, "target" | "rel"> & {
+  href: string;
+  inline?: boolean;
+}) {
+  const style = inline
+    ? "font-medium underline underline-offset-2 hover:text-light-primary dark:hover:text-dark-primary"
+    : classes("link", "");
   return (
     <a
       {...props}
       target="_blank"
       rel="noopener"
-      className={classes("link", className)}
+      className={`${style} ${className}`}
     />
   );
 }

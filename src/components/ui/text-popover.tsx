@@ -16,13 +16,13 @@ export function TextPopover({
       <Button variant="link" popoverTarget={id}>
         {label}
       </Button>
-      <p
+      <div
         id={id}
         popover="auto"
         className={`max-w-[calc(100%-2rem)] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3 text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface ${className}`}
       >
         {children}
-      </p>
+      </div>
     </>
   );
 }

@@ -188,6 +188,13 @@ test(
       assert.ok(footer);
       assert.match(footer, /singapore,/);
       assert.ok(footer.includes(">about</button>"));
+      const credits = footer.match(/<details\b[^>]*>(.*?)<\/details>/s)?.[1];
+      assert.ok(credits);
+      assert.match(credits, /<summary\b[^>]*>credits/);
+      assert.ok(credits.includes('href="https://typeheist.co/font/naturalist/"'));
+      assert.ok(credits.includes('href="https://www.ibm.com/plex/"'));
+      assert.ok(credits.includes('href="https://remixicon.com/"'));
+      assert.ok(credits.includes("Google AI"));
       assert.ok(footer.includes('href="https://calebnjw.com"'));
       assert.ok(footer.includes(">calebnjw.com</a>"));
       assert.ok(footer.includes('href="https://github.com/calebnjw/drawn-today"'));
