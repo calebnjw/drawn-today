@@ -7,8 +7,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useRouter } from "next/navigation";
 import { selectionError } from "@/image-upload";
-import type { ToolAction, Snapshot } from "@/journal";
+import type { ToolAction, Snapshot, JournalView } from "@/journal";
 
 type JournalActions = {
   data: Snapshot;
@@ -51,7 +52,7 @@ async function post<T>(body: FormData, path = "/api/journal"): Promise<T> {
 
 // Keep original image bytes out of the Vercel function request body. The
 // server downloads the private staging objects and converts them to AVIF.
-async function saveCloud(form: FormData) {
+async function saveCloud(form: FormData, endpoint: string) {
   const images = form.getAll("images");
   const message = selectionError(
     images.filter((item) => typeof item !== "string"),
@@ -81,7 +82,7 @@ async function saveCloud(form: FormData) {
       submission.append("images", path);
       submission.set(path, file.name);
     }
-    return await post<Snapshot>(submission);
+    return await post<Snapshot>(submission, endpoint);
   } finally {
     if (cleanup.has("paths")) await post(cleanup).catch(() => {});
   }
@@ -89,11 +90,21 @@ async function saveCloud(form: FormData) {
 
 export default function JournalProvider({
   initial,
+  view,
   children,
 }: {
   initial: Snapshot;
+  view: JournalView;
   children: ReactNode;
 }) {
+  const router = useRouter();
+  const endpoint =
+    "/api/journal" +
+    ("page" in view
+      ? "?page=" + view.page
+      : view.date
+        ? "?date=" + view.date
+        : "");
   const [data, setData] = useState(initial);
   const [offline, setOffline] = useState(false);
 
@@ -102,7 +113,7 @@ export default function JournalProvider({
     async function refresh() {
       if (document.hidden) return;
       try {
-        const response = await fetch("/api/journal", {
+        const response = await fetch(endpoint, {
           cache: "no-store",
           signal: controller.signal,
           headers: { "If-None-Match": `"${data.version}"` },
@@ -127,14 +138,14 @@ export default function JournalProvider({
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
     };
-  }, [data]);
+  }, [data, endpoint]);
 
   async function update(request: Promise<Snapshot>) {
     try {
       setData(await request);
     } catch (error) {
       if (error instanceof Conflict) {
-        const latest = await fetch("/api/journal", { cache: "no-store" }).catch(
+        const latest = await fetch(endpoint, { cache: "no-store" }).catch(
           () => null,
         );
         if (latest?.ok) setData(await latest.json());
@@ -143,7 +154,7 @@ export default function JournalProvider({
     }
   }
   function save(form: FormData) {
-    return update(saveCloud(form));
+    return update(saveCloud(form, endpoint));
   }
   async function changeTool(id: string, operation: ToolAction, value = "") {
     const form = new FormData();
@@ -151,20 +162,25 @@ export default function JournalProvider({
     form.set("id", id);
     form.set("operation", operation);
     form.set(operation === "move" ? "target" : "name", value);
-    await update(post<Snapshot>(form));
+    await update(post<Snapshot>(form, endpoint));
   }
   async function signIn(form: FormData) {
     await post(form, "/api/login");
-    setData((old) => ({
-      ...old,
-      signedIn: true,
-      version: "",
-    }));
+    if ("page" in view) {
+      const response = await fetch(endpoint, { cache: "no-store" });
+      if (!response.ok)
+        throw new Error("Could not load submissions. Reload the page.");
+      setData(await response.json());
+    } else {
+      setData((old) => ({ ...old, signedIn: true, version: "" }));
+    }
   }
   async function signOut() {
     const form = new FormData();
     form.set("action", "logout");
     await post(form);
+    // Clear cached Profile pages before the user navigates back.
+    router.refresh();
     setData((old) => ({
       ...old,
       signedIn: false,
