@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 import {
   type Entry,
+  type JournalView,
   type Snapshot,
   type ToolSelection,
   type ToolAction,
@@ -26,10 +27,27 @@ function client(token?: string) {
   });
 }
 
-export async function snapshot(token?: string): Promise<Snapshot> {
+type Read = JournalView | { access: true } | { date: string; source: string };
+
+export async function snapshot(
+  token?: string,
+  view: Read = {},
+): Promise<Snapshot> {
   // PostgREST validates the JWT and the RPC checks the owner and active Auth session.
-  const { data, error, status } = await client(token).rpc("journal_snapshot");
-  if (token && status === 401) return snapshot();
+  const { data, error, status } = await client(token).rpc("journal_view", {
+    view_name:
+      "page" in view
+        ? "profile"
+        : "access" in view
+          ? "access"
+          : "source" in view
+            ? "edit"
+            : "day",
+    requested_page: "page" in view ? view.page : 1,
+    selected_day: "date" in view ? (view.date ?? null) : null,
+    source_day: "source" in view ? view.source : null,
+  });
+  if (token && status === 401) return snapshot(undefined, view);
   if (error) throw new Error("Supabase journal unavailable: " + error.code);
   if (!Array.isArray(data?.catalog))
     throw new Error("Apply the journal catalog migration.");
@@ -43,7 +61,7 @@ export async function cloudLogin(email: string, password: string) {
   const db = client();
   const { data, error } = await db.auth.signInWithPassword({ email, password });
   if (error || !data.session) return null;
-  if (!(await snapshot(data.session.access_token)).signedIn) {
+  if (!(await snapshot(data.session.access_token, { access: true })).signedIn) {
     await db.auth.signOut({ scope: "local" });
     return null;
   }

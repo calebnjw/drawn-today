@@ -1,4 +1,9 @@
+"use client";
+
 import {
+  createContext,
+  useCallback,
+  useContext,
   useId,
   useLayoutEffect,
   useRef,
@@ -20,22 +25,39 @@ const arrow = "h-10 w-8 rounded-lg lg:w-10";
 const slide = "h-12 w-11 rounded-lg";
 const navigationIcon = { size: "1.5em", "aria-hidden": true };
 
+// Keep each mobile label's last date when a new day mounts its own header.
+const PreviousDays = createContext<
+  (slot: number, date: string) => string | undefined
+>(() => undefined);
+
+export function CalendarHistory({ children }: { children: ReactNode }) {
+  const days = useRef<string[]>([]);
+  const remember = useCallback((slot: number, date: string) => {
+    const from = days.current[slot];
+    days.current[slot] = date;
+    return from;
+  }, []);
+  return <PreviousDays value={remember}>{children}</PreviousDays>;
+}
+
 function MobileDayLabel({
+  slot,
   date,
   children,
 }: {
+  slot: number;
   date: string;
   children: ReactNode;
 }) {
-  const previous = useRef(date);
+  const remember = useContext(PreviousDays);
   const labelRef = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
-    const from = previous.current;
-    previous.current = date;
+    const from = remember(slot, date);
     const node = labelRef.current;
     if (
       !node?.offsetWidth ||
+      !from ||
       from === date ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
@@ -49,7 +71,7 @@ function MobileDayLabel({
       { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
     );
     return () => animation.cancel();
-  }, [date]);
+  }, [date, remember, slot]);
 
   return (
     <span
@@ -63,7 +85,7 @@ function MobileDayLabel({
 
 export default function Calendar({
   date,
-  data: { today, entries, assignments },
+  data: { today, calendar, assignments },
   select,
 }: Props) {
   const monday = shift(date, -((new Date(date).getUTCDay() + 6) % 7));
@@ -85,7 +107,7 @@ export default function Calendar({
   function day(key: string, mobileSlot?: number) {
     const mobile = mobileSlot !== undefined;
     const number = Number(key.slice(-2));
-    const submitted = !!entries[key];
+    const submitted = !!calendar[key];
     const content = (
       <>
         {label(key, true)}
@@ -100,7 +122,6 @@ export default function Calendar({
     );
     return (
       <Button
-        // Keep the three mobile frames fixed while their date labels change.
         key={mobileSlot ?? key}
         className={`min-w-0 flex-1 rounded-lg text-light-on-surface-variant dark:text-dark-on-surface-variant
           aria-pressed:border-2 aria-pressed:border-light-primary aria-pressed:bg-light-surface-container-low aria-pressed:text-light-primary
@@ -134,7 +155,9 @@ export default function Calendar({
         onBlur={() => setHover(undefined)}
       >
         {mobile ? (
-          <MobileDayLabel date={key}>{content}</MobileDayLabel>
+          <MobileDayLabel slot={mobileSlot} date={key}>
+            {content}
+          </MobileDayLabel>
         ) : (
           content
         )}
@@ -225,7 +248,7 @@ export default function Calendar({
         className="pointer-events-none fixed z-10 max-h-[75vh] max-w-[272px] overflow-hidden rounded-lg border border-light-on-surface bg-light-surface-container-lowest px-4 py-3 text-center font-prompt text-2xl wrap-anywhere text-light-on-surface dark:border-dark-on-surface-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface max-sm:hidden"
       >
         {hover &&
-          (entries[hover]?.prompt ??
+          (calendar[hover] ??
             assignments[hover] ??
             (hover === today
               ? "Draw your own subject"

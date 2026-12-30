@@ -13,6 +13,7 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
   if (!legacyTools) await migrate("202612290007_move_tool");
   await migrate("202612300008_prompt_day");
   await migrate("202612300009_move_entry");
+  await migrate("202612300010_journal_view");
   await db.exec(`insert into drawn.owner(user_id) values ('${owner}')`);
   const email = "test@example.com";
   const password = randomUUID();
@@ -62,6 +63,16 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
               ? `set local role authenticated;set local test.uid='${owner}';set local test.session='${session}'`
               : "set local role anon; set local test.uid='00000000-0000-0000-0000-000000000000'",
           );
+          if (route.endsWith("/journal_view"))
+            return tx.query(
+              "select public.journal_view($1,$2,$3,$4) as result",
+              [
+                body.view_name,
+                body.requested_page,
+                body.selected_day,
+                body.source_day,
+              ],
+            );
           if (route.endsWith("/journal_snapshot"))
             return tx.query("select public.journal_snapshot() as result");
           if (route.endsWith("/move_tool"))

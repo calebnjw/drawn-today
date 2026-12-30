@@ -59,19 +59,64 @@ const Submission = memo(function Submission({
   );
 });
 
+function Pagination({
+  page,
+  pages,
+  disabled,
+}: {
+  page: number;
+  pages: number;
+  disabled: boolean;
+}) {
+  if (pages <= 1) return null;
+  function link(target: number, label: string) {
+    if (disabled || target < 1 || target > pages)
+      return (
+        <Button disabled compact>
+          {label}
+        </Button>
+      );
+    return (
+      <ButtonLink
+        variant="control"
+        compact
+        prefetch={false}
+        href={
+          target === 1
+            ? "/profile#submissions"
+            : "/profile?page=" + target + "#submissions"
+        }
+      >
+        {label}
+      </ButtonLink>
+    );
+  }
+  return (
+    <nav
+      aria-label="Submission pages"
+      className="flex items-center justify-between gap-2"
+    >
+      {link(page - 1, "Previous")}
+      <span className="counter">
+        Page {page} of {pages}
+      </span>
+      {link(page + 1, "Next")}
+    </nav>
+  );
+}
+
 export default function Profile() {
   const {
-    data: { entries, signedIn },
+    data: { entries, signedIn, profile },
     signOut,
   } = useJournal();
   const [editing, setEditing] = useState<Entry>();
   const [error, setError] = useState("");
-  if (!signedIn) return <Login />;
+  if (!signedIn || !profile) return <Login />;
   const list = Object.values(entries).sort((a, b) =>
     b.date.localeCompare(a.date),
   );
-  const eligible = list.filter((entry) => entry.followedPrompt != null);
-  const followed = eligible.filter((entry) => entry.followedPrompt).length;
+  const { eligible, followed, page, pages, total } = profile;
   return (
     <>
       <div className="actions">
@@ -98,23 +143,24 @@ export default function Profile() {
       </div>
       {error && <p role="alert">{error}</p>}
       <ManageTools />
-      <div>
+      <div id="submissions" className="scroll-mt-6">
         <div className="flex items-center gap-2">
           <h1 className="text-headline-lg">Submissions</h1>
-          <Badge>{list.length}</Badge>
+          <Badge>{total}</Badge>
         </div>
         <small className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
           Prompt follow rate ·{" "}
-          {eligible.length
-            ? Math.round((100 * followed) / eligible.length) +
+          {eligible
+            ? Math.round((100 * followed) / eligible) +
               "% (" +
               followed +
               " of " +
-              eligible.length +
+              eligible +
               ")"
             : "No eligible entries"}
         </small>
       </div>
+      <Pagination page={page} pages={pages} disabled={!!editing} />
       {list.map((entry) => (
         <article key={entry.date} className="card">
           {editing?.date === entry.date ? (
@@ -126,6 +172,7 @@ export default function Profile() {
           )}
         </article>
       ))}
+      <Pagination page={page} pages={pages} disabled={!!editing} />
     </>
   );
 }
