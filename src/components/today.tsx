@@ -1,11 +1,11 @@
 "use client";
+import { Dialog } from "@calebnjw/index";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Editor from "@/components/check-in-form";
 import { useDailyDraft } from "@/components/draft";
 import JournalDay from "@/components/journal-day";
 import { useJournal } from "@/components/journal-provider";
-import { Dialog } from "@/components/ui/dialog";
 
 const Login = dynamic(() => import("@/components/login"));
 
@@ -27,7 +27,7 @@ export default function Today() {
   }
 
   return (
-    <main className="flex w-full flex-1 flex-col items-center px-4 pt-2 pb-6 sm:pt-4 sm:pb-8 lg:px-8">
+    <main className="page max-sm:pb-4">
       <Editor
         key={today}
         draft={draft}

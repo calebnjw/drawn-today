@@ -1,10 +1,12 @@
+import { Button } from "@calebnjw/index";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { cookie } from "@/server/session";
 import { snapshot } from "@/server/supabase";
 import type { JournalView } from "@/journal";
-import Header from "./header";
+import Form from "next/form";
+import Calendar from "./calendar";
 import JournalProvider from "./journal-provider";
 
 export default async function Sketchbook({
@@ -26,16 +28,16 @@ export default async function Sketchbook({
     return (
       <main className="m-auto text-center" role="alert">
         <p>Could not load the journal.</p>
-        <form method="get">
-          <button className="mt-4 underline" type="submit">
+        <Form action="">
+          <Button variant="text" className="mt-4" type="submit">
             Try again
-          </button>
-        </form>
+          </Button>
+        </Form>
       </main>
     );
   return (
     <JournalProvider initial={initial} view={view} key={JSON.stringify(view)}>
-      <Header />
+      {!("page" in view) && <Calendar selected={view.date} />}
       {children}
     </JournalProvider>
   );

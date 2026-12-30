@@ -2,6 +2,10 @@
 .drawn-today
 .env*
 *.pem
+*.woff
+*.woff2
+*.otf
+*.ttf
 
 # Local build artifacts and reference material
 *.tsbuildinfo
@@ -10,4 +14,5 @@ screens
 docs
 tests
 supabase
-scripts
+scripts/*
+!scripts/prepare-font.mjs

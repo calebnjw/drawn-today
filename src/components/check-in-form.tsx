@@ -1,13 +1,21 @@
+import { Button, Checkbox, TextareaField } from "@calebnjw/index";
 import { imageTypes, selectionError } from "@/image-upload";
-import { RiUploadLine } from "@remixicon/react";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import Form from "next/form";
+import { RiArrowRightLine, RiUploadLine } from "@remixicon/react";
+import {
+  useActionState,
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { useJournal } from "./journal-provider";
-import type { Entry } from "@/journal";
+import { label, type Entry } from "@/journal";
 import type { Draft } from "./draft";
 import ImageTray from "./image-tray";
 import ToolPicker from "./tool-picker";
-import { Button } from "./ui/button";
-import { Checkbox, TextareaField } from "./ui/fields";
 
 type Props = {
   draft: Draft;
@@ -26,7 +34,8 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
   const occupied = moving && submitted.includes(date);
   const changed = (!entry || moving) && latest !== assignment;
   const custom = draft.custom || !assignment;
-  const [busy, setBusy] = useState(false);
+  const formId = useId();
+  const [, submit, busy] = useActionState(saveEntry, undefined);
   const saveDisabled = !images.length || busy || changed || occupied;
   const [error, setError] = useState("");
   const picker = useRef<HTMLInputElement>(null);
@@ -34,15 +43,43 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
     setError("");
     onChange({ ...draft, ...change });
   }
+  const formProps = {
+    id: formId,
+    action: submit,
+    // Validation and the sign-in dialog both leave the current draft open.
+    // Only a successful save should clear its fields.
+    onReset: (event: FormEvent<HTMLFormElement>) => event.preventDefault(),
+  };
+  // Textareas match :focus-visible on pointer focus and autofocus, too.
+  // Keep the floating caret alone unless the user navigates by keyboard.
+  const [showFocus, setShowFocus] = useState(false);
+  const promptEvents = {
+    onPointerDownCapture: () => setShowFocus(false),
+    onKeyDownCapture(event: KeyboardEvent<HTMLElement>) {
+      if (
+        event.key === "Tab" ||
+        (event.key === " " && event.target instanceof HTMLInputElement)
+      )
+        setShowFocus(true);
+    },
+  };
+  const subjectStyle = entry
+    ? "caption"
+    : "col-start-1 row-start-1 px-2 text-center transition-opacity duration-(--duration-enter) ease-(--ease-enter) starting:opacity-0";
   const subjectProps = {
+    form: formId,
+    variant: "floating" as const,
+    autoFocus: true,
+    onBlur: () => setShowFocus(true),
+    className: `${subjectStyle} ${showFocus ? "" : "outline-hidden"}`,
     "aria-label": "Drawing subject",
+    "aria-invalid": Boolean(error && custom && !subject.trim()),
     maxLength: 500,
     value: custom ? subject : assignment,
     onChange: (event: ChangeEvent<HTMLTextAreaElement>) =>
       update({ subject: event.target.value, custom: true }),
   };
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  async function saveEntry() {
     if (saveDisabled) return;
     const prompt = custom ? subject.trim() : assignment;
     if (!prompt) return setError("Enter a drawing subject.");
@@ -69,14 +106,11 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
       ),
     );
     images.forEach((p) => data.append("images", p.file ?? p.id));
-    setBusy(true);
     setError("");
     try {
       await save(data);
     } catch (err) {
       setError((err as Error).message);
-    } finally {
-      setBusy(false);
     }
   }
   const dateWarning = occupied ? (
@@ -88,16 +122,15 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
           ? "The prompt changed to “" + latest + "”."
           : "The scheduled prompt was removed."}
       </p>
-      <Button
-        className="rounded-md px-3 py-2"
-        onClick={() => update({ assignment: latest })}
-      >
+      <Button compact onClick={() => update({ assignment: latest })}>
         Update draft prompt
       </Button>
     </div>
   ) : null;
   const promptChoice = assignment && (
     <Checkbox
+      labelClassName="max-[360px]:text-xs"
+      form={formId}
       checked={custom}
       onChange={(e) => update({ custom: e.target.checked, unknown: false })}
     >
@@ -129,8 +162,8 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
         }}
       />
       <Button
-        variant="upload"
-        className={!entry ? "sm:flex-1" : "w-full py-2.5"}
+        variant="tonal"
+        className={entry ? "w-full" : "sm:flex-1"}
         onClick={() => picker.current?.click()}
       >
         <RiUploadLine size={16} aria-hidden="true" />
@@ -139,9 +172,9 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
     </>
   );
   return {
+    formProps,
     draft,
     update,
-    submit,
     saveDisabled,
     busy,
     error,
@@ -149,6 +182,7 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
     dateWarning,
     custom,
     subjectProps,
+    promptEvents,
     promptChoice,
     uploadButton,
   };
@@ -156,9 +190,9 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
 
 export default function Editor(props: Props) {
   const {
-    draft: { tools, images },
+    formProps,
+    draft: { date, tools, images },
     update,
-    submit,
     saveDisabled,
     busy,
     error,
@@ -166,55 +200,44 @@ export default function Editor(props: Props) {
     dateWarning,
     custom,
     subjectProps,
+    promptEvents,
     promptChoice,
     uploadButton,
   } = useEntryForm(props);
-  // Textareas match :focus-visible even on pointer focus and autofocus.
-  // Keep the prompt borderless while typing, but show the ring on keyboard entry.
-  const [showFocus, setShowFocus] = useState(false);
   return (
-    <form
-      className="flex w-full max-w-5xl flex-1 flex-col items-center gap-4 sm:gap-8"
-      onSubmit={submit}
-    >
+    <>
       <section
-        className="flex w-full flex-1 flex-col items-center justify-center gap-4 py-4 sm:gap-6 sm:py-8"
-        onPointerDownCapture={() => setShowFocus(false)}
-        onKeyDownCapture={(event) => {
-          if (event.key === "Tab" || (event.key === " " && !custom))
-            setShowFocus(true);
-        }}
+        {...promptEvents}
+        className="flex w-full flex-1 flex-col items-center justify-center gap-5 pb-12 sm:gap-6 sm:pb-16"
       >
         {dateWarning}
-        <div className="grid w-full grid-cols-1 place-items-center text-center font-prompt text-4xl leading-tight text-light-on-surface dark:text-dark-on-surface text-balance wrap-anywhere sm:text-6xl lg:text-prompt-display">
+        <time className="index-mono text-on-surface-muted" dateTime={date}>
+          {label(date)}
+        </time>
+        <div className="journal-prompt grid w-full grid-cols-1 place-items-center">
           <h1
             aria-hidden={custom}
-            className="col-start-1 row-start-1 transition-opacity duration-240 ease-surface-enter aria-hidden:pointer-events-none aria-hidden:opacity-0 motion-reduce:transition-none"
+            className="col-start-1 row-start-1 transition-opacity duration-(--duration-enter) ease-(--ease-enter) aria-hidden:pointer-events-none aria-hidden:opacity-0"
           >
             {assignment}
           </h1>
-          {custom && (
-            <TextareaField
-              variant="prompt"
-              {...subjectProps}
-              autoFocus
-              onBlur={() => setShowFocus(true)}
-              className={`col-start-1 row-start-1 transition-opacity duration-240 ease-surface-enter motion-reduce:transition-none starting:opacity-0 ${showFocus ? "" : "outline-hidden"}`}
-            />
-          )}
+          {custom && <TextareaField {...subjectProps} />}
         </div>
         {promptChoice}
       </section>
-      <div className="flex w-full max-w-2xl flex-col items-center gap-4 pb-1">
+      <Form
+        {...formProps}
+        className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5"
+      >
         <ToolPicker selected={tools} onChange={(tools) => update({ tools })} />
-        <div className="flex w-full max-w-xl flex-col items-center gap-2">
+        <div className="flex w-full max-w-xl flex-col gap-3">
           {images.length > 0 && (
             <ImageTray
               images={images}
               onChange={(images) => update({ images })}
             />
           )}
-          <div className="actions">
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:gap-4">
             {uploadButton}
             <Button
               variant="primary"
@@ -223,16 +246,21 @@ export default function Editor(props: Props) {
               disabled={saveDisabled}
             >
               {busy ? "Saving…" : "Submit Check-in"}
+              <RiArrowRightLine size={16} aria-hidden="true" />
             </Button>
           </div>
           {!images.length && (
-            <small className="text-center helper-text">
-              Upload at least one image to submit today&apos;s check-in.
+            <small className="text-center index-helper">
+              Upload at least one image to submit.
             </small>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <p className="text-center" role="alert">
+              {error}
+            </p>
+          )}
         </div>
-      </div>
-    </form>
+      </Form>
+    </>
   );
 }

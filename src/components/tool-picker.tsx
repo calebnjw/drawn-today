@@ -1,7 +1,6 @@
+import { Chip, InputField } from "@calebnjw/index";
 import { RiAddLine } from "@remixicon/react";
 import { useState } from "react";
-import { Chip } from "./ui/chip";
-import { InputField } from "./ui/fields";
 
 import type { ToolSelection } from "@/journal";
 import { useJournal } from "./journal-provider";
@@ -63,10 +62,10 @@ export default function ToolPicker({
   const addTool = adding ? (
     <InputField
       autoFocus
-      variant="compact"
+      className="w-32 flex-none"
       maxLength={80}
       aria-label="New tool"
-      placeholder="Tool name..."
+      placeholder="Tool name…"
       onBlur={(e) => commit(e.target.value)}
       onKeyDown={(e) => {
         if (e.nativeEvent.isComposing) return;
@@ -82,23 +81,24 @@ export default function ToolPicker({
     />
   ) : (
     <Chip variant="assist" onClick={() => setAdding(true)}>
-      <RiAddLine size={14} aria-hidden="true" />
+      <RiAddLine size={16} aria-hidden="true" />
       Add tool
     </Chip>
   );
+  // Extend the scroll area by 4px on each side for the keyboard focus outline.
   return (
     <div
       role="group"
       aria-label="Tools and mediums"
-      className={`flex max-w-full items-center ${savedIds ? "flex-wrap gap-2" : "gap-1 overflow-x-auto p-1 [scrollbar-width:thin]"}`}
+      className="-m-1 flex max-w-[calc(100%+0.5rem)] scroll-px-1 items-center gap-2 overflow-x-auto overscroll-x-contain p-1"
     >
-      {!savedIds && addTool}
+      {addTool}
       {options.map(({ label, value: tool }) => {
         const active = selected.includes(tool);
         return (
           <Chip
             variant="filter"
-            wrap={!!savedIds}
+            className="max-w-none shrink-0 whitespace-nowrap"
             key={"id" in tool ? tool.id : "new:" + tool.name}
             selected={active}
             onClick={() =>
@@ -113,7 +113,6 @@ export default function ToolPicker({
           </Chip>
         );
       })}
-      {savedIds && addTool}
     </div>
   );
 }

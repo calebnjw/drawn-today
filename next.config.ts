@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { existsSync } from "node:fs";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
@@ -39,6 +40,10 @@ const nextConfig: NextConfig = {
     ];
   },
   turbopack: {
+    // Only compile the local font loader when the licensed file is present.
+    resolveAlias: existsSync("src/app/fonts/Naturalist-Regular.woff2")
+      ? { "@/app/handwriting": "./src/app/naturalist.ts" }
+      : {},
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

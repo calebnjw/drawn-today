@@ -7,7 +7,13 @@ import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+  readFileSync,
+} from "node:fs";
 import { journalBackend } from "./journal-backend.mjs";
 import { once } from "node:events";
 import { crc32 } from "node:zlib";
@@ -157,6 +163,16 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
     await fetch(origin + "/profile?page=2", { headers: { cookie } })
   ).text();
   assert.equal(html.match(/<article /g)?.length, 20);
+  const cardHeaders = html.match(/<header class="index-card-actions">.*?<\/header>/gs);
+  assert.equal(cardHeaders?.length, 20);
+  for (const header of cardHeaders) {
+    assert.match(header, /<a [^>]*><time [^>]*>.*?<\/time>.*?<\/a>/s);
+    assert.match(header, /Edit<\/button>/);
+  }
+  const actions = html.match(/<div class="actions">(.*?)<\/div>/s)?.[1];
+  assert.ok(actions);
+  assert.match(actions, /Return to Daily Check-in<\/a>/);
+  assert.match(actions, /Sign out<\/button>/);
   // Only the first cover has a requestable URL before viewport observation.
   const thumbnails = html.match(/<img [^>]*%2Fapi%2Fimages%2F[^>]*>/g);
   assert.equal(thumbnails?.length, 1);
@@ -338,20 +354,28 @@ test(
     function checkJournalFooter(html) {
       const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0];
       assert.ok(footer);
-      assert.match(footer, /singapore,/);
-      assert.ok(footer.includes(">about</button>"));
+      assert.match(footer, /<span class="text-body-sm tabular-nums">Singapore,/);
+      assert.match(footer, /\bindex-touch-row\b/);
+      assert.match(footer, /<button[^>]*\bindex-touch-target\b[^>]*>About<\/button>/);
       const about = footer.match(/<div\b[^>]*popover="auto".*?<\/div>/s)?.[0];
       assert.ok(about);
       assert.doesNotMatch(footer.replace(about, ""), /<a\b/);
       assert.ok(about.includes('href="https://calebnjw.com"'));
       assert.ok(about.includes(">calebnjw.com"));
       assert.ok(about.includes('href="https://github.com/calebnjw/drawn-today"'));
-      assert.ok(about.includes(">github"));
+      assert.ok(about.includes(">GitHub"));
       const credits = about.match(/<details\b[^>]*>(.*?)<\/details>/s)?.[1];
       assert.ok(credits);
-      assert.match(credits, /<summary\b[^>]*>credits/);
-      assert.ok(credits.includes('href="https://typeheist.co/font/naturalist/"'));
-      assert.ok(credits.includes('href="https://www.ibm.com/plex/"'));
+      assert.match(credits, /<summary\b[^>]*>Credits/);
+      const handwriting = existsSync("src/app/fonts/Naturalist-Regular.woff2")
+        ? "https://typeheist.co/font/naturalist/"
+        : "https://fonts.google.com/specimen/Caveat";
+      assert.ok(credits.includes(`href="${handwriting}"`));
+      for (const font of ["Instrument+Serif", "Instrument+Sans", "Fragment+Mono"]) {
+        assert.ok(credits.includes(`href="https://fonts.google.com/specimen/${font}"`));
+      }
+      assert.ok(credits.includes("by Rodrigo Fuenzalida and Jordan Egstad"));
+      assert.ok(credits.includes("by Wei Huang and URW Design Studio"));
       assert.ok(credits.includes('href="https://remixicon.com/"'));
       assert.ok(credits.includes("Google AI"));
     }
@@ -359,13 +383,45 @@ test(
       "initial views render directly at their own URLs",
       async () => {
         const home = await page("/");
-        assert.match(home, /href="\/profile"/);
+        const nav = home.match(/<nav\b[^>]*index-touch-row[^>]*>.*?<\/nav>/s)?.[0];
+        assert.ok(nav);
+        assert.match(nav, /<a(?=[^>]*href="\/profile")[^>]*\bindex-nav-link\b/);
+        assert.match(nav, /<button[^>]*\bindex-nav-link index-theme-toggle\b/);
         assert.match(home, /Submit Check-in/);
+        const mobile = home.split('aria-label="Three-day navigation"')[1];
+        const navigationIcons = mobile.match(
+          /<button[^>]+aria-label="(?:Previous day|Next day|Back to today)"[^>]*>/g,
+        );
+        assert.equal(navigationIcons?.length, 3);
+        for (const button of navigationIcons) {
+          assert.match(button, /\bw-touch-target\b/);
+          assert.match(button, /\bh-12\b/);
+        }
         checkJournalFooter(home);
+        assert.match(home, /<html[^>]*class="dark"/);
+        assert.match(home, /<header[^>]*index-header/);
+        const todayButtons = home.match(
+          /<button[^>]*aria-label="Back to today"[^>]*>.*?<\/button>/gs,
+        );
+        assert.equal(todayButtons?.length, 2);
+        for (const button of todayButtons) {
+          assert.match(button, /\bindex-button-icon\b/);
+          assert.match(button, /disabled[^>]*><svg.*<\/svg><\/button>$/s);
+        }
+        assert.doesNotMatch(home, /data-submitted="true"/);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
+        assert.match(home, /journal-brand[^>]*>.*?Drawn Today<\/a>/s);
+        assert.match(home, /journal-prompt[^>]*><h1[^>]*>Draw a pair<\/h1>/);
+        assert.match(
+          home,
+          /aria-label="Tools and mediums"[^>]*\boverflow-x-auto\b[^>]*><button[^>]*>.*?Add tool<\/button>/s,
+        );
+        assert.equal(home.match(/href="\/"/g)?.length, 1);
         const profile = await page("/profile");
         assert.match(profile, /Sign in to Sketchbook/);
-        assert.doesNotMatch(profile, /<footer\b/);
+        checkJournalFooter(profile);
+        assert.match(profile, /aria-current="page"[^>]*>.*?Profile<\/a>/s);
+        assert.match(profile, /<input[^>]*class="index-input/);
         const past = await page("/journal/2020-02-29");
         checkJournalFooter(past);
         assert.match(past, /February 29, 2020/);
@@ -540,6 +596,12 @@ test(
     assert.equal((await get()).entries[today].prompt, "Blue sky");
     const profile = await page("/profile", cookie);
     assert.doesNotMatch(profile, /aria-label="Submission pages"/);
+    assert.match(profile, /Published<\/dt><dd><time [^>]*>/);
+    const profileTags = profile.match(
+      /<div class="([^"]+)"><span class="[^"]*index-chip-tag\b/,
+    );
+    assert.ok(profileTags);
+    assert.doesNotMatch(profileTags[1], /justify-center/);
     assert.match(profile, /Original prompt · (<!-- -->)?Draw a pair/);
     assert.match(profile, /0% \(0 of 1\)/);
     await t.test("Profile defers the editor and tool list", async () => {
@@ -601,6 +663,22 @@ test(
         assert.ok(info.width <= 256);
         const home = await page("/");
         assert.ok(home.includes(encodeURIComponent(imagePath)));
+        const figure = home.match(/<figure\b.*?<\/figure>/s)?.[0];
+        assert.ok(figure);
+        assert.match(figure, /<img\b[^>]*\bindex-frame\b/);
+        assert.match(home, /<span\b[^>]*\bindex-chip-tag\b[^>]*>Film<\/span>/);
+        assert.match(
+          home,
+          /<div class="[^"]*justify-center[^"]*"><span class="[^"]*index-chip-tag\b/,
+        );
+        assert.match(
+          figure,
+          /<img\b.*?<figcaption><h1[^>]*>Blue sky<\/h1><\/figcaption>/s,
+        );
+        // Both the weekly and three-day calendars highlight the saved date.
+        const markers = home.match(/<span class="calendar-number" data-submitted="true">29<\/span>/g);
+        assert.equal(markers?.length, 2);
+        assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         checkJournalFooter(home);
         checkJournalFooter(await page(`/journal/${today}`));
         const thumbnail = await fetch(

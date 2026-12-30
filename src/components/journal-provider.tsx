@@ -190,10 +190,7 @@ export default function JournalProvider({
   return (
     <JournalContext value={{ data, save, signIn, signOut, changeTool }}>
       {offline && (
-        <p
-          role="status"
-          className="text-center text-light-error dark:text-dark-error"
-        >
+        <p role="status" className="text-center text-alert">
           Unable to refresh the journal. Retrying automatically.
         </p>
       )}

@@ -1,3 +1,5 @@
+import { Button, InputField } from "@calebnjw/index";
+import Form from "next/form";
 import {
   closestCenter,
   DndContext,
@@ -13,15 +15,13 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   RiArchiveLine,
-  RiDraggable,
+  RiArrowUpDownLine,
   RiEditLine,
   RiInboxUnarchiveLine,
 } from "@remixicon/react";
 import { useOptimistic, useState, useTransition } from "react";
 import type { Tool, ToolAction } from "@/journal";
 import { useJournal } from "./journal-provider";
-import { Button } from "./ui/button";
-import { InputField } from "./ui/fields";
 
 const iconButton = "size-10 shrink-0 disabled:opacity-40";
 
@@ -58,7 +58,7 @@ function ToolRow({
     <li ref={setDropRef} className="relative">
       {isOver && !isDragging && (
         <span
-          className={`absolute inset-x-0 z-20 h-0.5 bg-light-primary dark:bg-dark-primary ${tools.findIndex((item) => item.id === dragged?.id) < index ? "bottom-0" : "top-0"}`}
+          className={`absolute inset-x-0 z-20 h-0.5 bg-signal ${tools.findIndex((item) => item.id === dragged?.id) < index ? "bottom-0" : "top-0"}`}
         />
       )}
       <div
@@ -69,7 +69,7 @@ function ToolRow({
             transform && { ...transform, x: 0 },
           ),
         }}
-        className={`flex min-h-12 items-center gap-1 py-1 ${isDragging ? "relative z-10 bg-light-surface-container-low shadow-md dark:bg-dark-surface-container-high" : ""}`}
+        className={`flex min-h-12 items-center gap-1 py-1 ${isDragging ? "relative z-10 rounded-control bg-surface outline outline-hairline" : ""}`}
       >
         <button
           type="button"
@@ -78,19 +78,17 @@ function ToolRow({
           {...listeners}
           aria-label={"Reorder " + name}
           title="Drag to reorder"
-          className="mr-auto flex min-h-10 min-w-0 touch-none items-center gap-2 rounded-sm pr-2 text-left select-none enabled:cursor-grab enabled:active:cursor-grabbing"
+          className="mr-auto flex min-h-10 min-w-0 touch-none items-center gap-2 rounded-control pr-2 text-left select-none enabled:cursor-grab enabled:active:cursor-grabbing"
         >
-          <RiDraggable
-            size={18}
-            className="shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant"
+          <RiArrowUpDownLine
+            size={16}
+            className="shrink-0 text-on-surface-muted"
             aria-hidden="true"
           />
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span className="wrap-anywhere">{name}</span>
             {!active && (
-              <span className="text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Archived
-              </span>
+              <span className="text-xs text-on-surface-muted">Archived</span>
             )}
           </span>
         </button>
@@ -228,21 +226,16 @@ export default function ToolList() {
             change(String(active.id), "move", String(over.id));
         }}
       >
-        <ul
-          className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant"
-          aria-busy={busy}
-        >
+        <ul className="divide-y divide-hairline" aria-busy={busy}>
           {tools.map((tool, index) => {
             const { id, name, active } = tool;
             return editing === id ? (
               <li key={id} className="py-1">
-                <form
+                <Form
                   className="flex items-center gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const value = String(
-                      new FormData(e.currentTarget).get("name"),
-                    ).trim();
+                  onReset={(event) => event.preventDefault()}
+                  action={(form) => {
+                    const value = String(form.get("name")).trim();
                     if (!value) return setError("Enter a tool name.");
                     change(id, "rename", value);
                   }}
@@ -250,6 +243,8 @@ export default function ToolList() {
                   <InputField
                     name="name"
                     className="min-w-0"
+                    aria-invalid={!!error}
+                    onChange={() => setError("")}
                     aria-label={"Rename " + name}
                     autoFocus
                     required
@@ -270,7 +265,7 @@ export default function ToolList() {
                   >
                     Cancel
                   </Button>
-                </form>
+                </Form>
               </li>
             ) : (
               <ToolRow
