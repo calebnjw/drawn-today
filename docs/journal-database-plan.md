@@ -150,6 +150,10 @@ The transaction checks the revision and destination under the journal write lock
 
 [Profile](../src/components/profile.tsx) keeps the existing caption by default. On a scheduled day the owner can use the new prompt or keep a custom subject. On an unscheduled day the caption is required and the entry is excluded from the follow rate.
 
+#### Reading the journal
+
+[Migration 010](../supabase/migrations/202612300010_journal_view.sql) adds `journal_view` for page loads, refreshes and edit checks. Profile selects 20 entries before joining images and tools. It also returns journal-wide counts, occupied dates and the available prompts for empty dates so the date picker works across pages. A daily view loads one entry and the captions and prompts within six days on either side, through today. The importer continues to use `journal_snapshot` for the complete published history.
+
 #### Migration and checks
 
 See the [recovery guide](./recovery.md) for instructions to verify and restore the pre-migration snapshot.
@@ -163,6 +167,8 @@ See the [recovery guide](./recovery.md) for instructions to verify and restore t
 **Applied on December 30, 2026.** The verified pre-migration backup contained 369 prompts, six tools and no entries or image records. The migration preserved all six tables’ data and the public journal response. The independent tool migration followed 008.
 
 **[Migration 007](../supabase/migrations/202612290007_move_tool.sql) was applied on December 30, 2026.** Each owner-authorized move or archive updates the catalog in one transaction. A fresh verified backup included one check-in, two tool links and one published image. All six tables matched the backup after migration, including the tool order.
+
+**Migration 010 was applied on December 30, 2026.** An encrypted backup of all six tables, the nine earlier migrations and the published drawing passed a test restore. After installation all six tables and the original journal snapshot matched the backup.
 
 After migration, compare the public journal response with the original. Verify that captions, original assignments, usage, timestamps, revisions, tools and gallery order match. Check that linked dates and wording are protected, unused dates are editable and late prompts leave older unassigned entries unchanged.
 

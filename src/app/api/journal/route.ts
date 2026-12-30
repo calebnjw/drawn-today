@@ -22,6 +22,7 @@ import {
   drawings,
 } from "@/server/supabase";
 import {
+  profilePage,
   validDate,
   type Photo,
   type ToolAction,
@@ -72,8 +73,12 @@ function parseTools(values: FormDataEntryValue[]): ToolSelection[] | null {
   return tools;
 }
 
-function state(req: NextRequest) {
-  return snapshot(req.cookies.get(cookie)?.value);
+function state(req: NextRequest, savedDay?: string) {
+  const token = req.cookies.get(cookie)?.value;
+  const page = req.nextUrl.searchParams.get("page");
+  if (page !== null) return snapshot(token, { page: profilePage(page) });
+  const date = savedDay ?? req.nextUrl.searchParams.get("date");
+  return snapshot(token, date && validDate(date) ? { date } : {});
 }
 
 export async function GET(req: NextRequest) {
@@ -96,8 +101,11 @@ export async function POST(req: NextRequest) {
   const formOverhead = 128 * 1024;
   const bodyLimit = submissionLimit + formOverhead;
   if (length > bodyLimit) return error(submissionError, 413);
+  const token = req.cookies.get(cookie)?.value;
   const access =
-    !length || length > formOverhead ? await state(req) : undefined;
+    !length || length > formOverhead
+      ? await snapshot(token, { access: true })
+      : undefined;
   const data = await readForm(
     req,
     access?.signedIn ? bodyLimit : formOverhead,
@@ -109,16 +117,26 @@ export async function POST(req: NextRequest) {
   if (data instanceof Response) return data;
   const action = data.get("action");
   if (action === "login") return error("Reload the page to sign in.", 400);
-  const token = req.cookies.get(cookie)?.value;
   if (action === "logout") {
     if (token) await cloudLogout(token);
     const res = json({ ok: true });
     res.cookies.delete(cookie);
     return res;
   }
-  const current = access ?? (await state(req));
-  if (!token || !current.signedIn)
-    return error("Sign in as the owner to save.", 401);
+  if (!token) return error("Sign in as the owner to save.", 401);
+  const date = String(data.get("date"));
+  const sourceDate = String(data.get("sourceDate") ?? date);
+  const editing =
+    action !== "tool" &&
+    action !== "stage" &&
+    action !== "discard" &&
+    validDate(date) &&
+    validDate(sourceDate);
+  // For submissions, the owner check and conflict checks share one read.
+  const current = editing
+    ? await snapshot(token, { date, source: sourceDate })
+    : (access ?? (await snapshot(token, { access: true })));
+  if (!current.signedIn) return error("Sign in as the owner to save.", 401);
   if (action === "tool") {
     const id = String(data.get("id"));
     const operation = String(data.get("operation")) as ToolAction;
@@ -166,10 +184,7 @@ export async function POST(req: NextRequest) {
     await discard(token, data.getAll("paths").map(String).filter(isStaged));
     return json({ ok: true });
   }
-  const date = String(data.get("date"));
-  const sourceDate = String(data.get("sourceDate") ?? date);
-  if (!validDate(date) || !validDate(sourceDate) || date < "0001-01-01")
-    return error("Invalid date.");
+  if (!editing) return error("Invalid date.");
   if (date > current.today) return error("Choose today or a past date.");
   const moving = sourceDate !== date;
   const prior = current.entries[sourceDate];
@@ -290,7 +305,7 @@ export async function POST(req: NextRequest) {
         : "This day has changed. Review the latest prompt before saving.",
       409,
     );
-  return json(await state(req));
+  return json(await state(req, date));
 }
 
 function isStaged(path: string) {
