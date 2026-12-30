@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
-import { snapshot, cookie } from "@/server/supabase";
+import { cookie } from "@/server/session";
+import { snapshot } from "@/server/supabase";
 import type { JournalView } from "@/journal";
 import Header from "./header";
 import JournalProvider from "./journal-provider";

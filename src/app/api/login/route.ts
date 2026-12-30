@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { error, json, readForm, validOrigin } from "@/server/forms";
-import { cloudLogin, cookie } from "@/server/supabase";
+import { setSession } from "@/server/session";
+import { cloudLogin } from "@/server/supabase";
 
 // Keep sign-in on its own route so the firewall never throttles gallery saves.
 export async function POST(req: NextRequest) {
@@ -22,12 +23,6 @@ export async function POST(req: NextRequest) {
   const session = await cloudLogin(email.trim(), password);
   if (!session) return error("Incorrect email or password.", 401);
   const res = json({ ok: true });
-  res.cookies.set(cookie, session.token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: req.nextUrl.protocol === "https:",
-    path: "/",
-    maxAge: session.maxAge,
-  });
+  setSession(req, res, session);
   return res;
 }
