@@ -4,33 +4,40 @@ import { ExternalLink } from "./ui/button";
 import { Clock } from "./ui/clock";
 import { TextPopover } from "./ui/text-popover";
 
+const typefaces = ["Instrument Serif", "Instrument Sans", "Fragment Mono"];
+
 function Credits() {
   return (
-    <details className="group border-t border-light-outline-variant dark:border-dark-outline-variant">
-      <summary className="flex cursor-pointer items-center justify-between pt-2 font-medium [&::-webkit-details-marker]:hidden">
-        credits
+    <details className="group border-t border-hairline">
+      <summary className="flex items-center justify-between pt-3 font-medium [&::-webkit-details-marker]:hidden">
+        Credits
         <RiArrowUpSLine
           aria-hidden="true"
           size={16}
           className="group-open:rotate-180"
         />
       </summary>
-      <ul className="mt-2 space-y-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <ul className="mt-2 space-y-2 text-on-surface-muted">
+        <li className="flex flex-wrap gap-x-3 gap-y-1">
+          {typefaces.map((name) => (
+            <ExternalLink
+              key={name}
+              inline
+              href={`https://fonts.google.com/specimen/${name.replaceAll(" ", "+")}`}
+            >
+              {name}
+            </ExternalLink>
+          ))}
+        </li>
         <li>
           <ExternalLink inline href="https://typeheist.co/font/naturalist/">
-            naturalist
+            Naturalist
           </ExternalLink>{" "}
           by Laura Eddy (Typeheist)
         </li>
         <li>
-          <ExternalLink inline href="https://www.ibm.com/plex/">
-            ibm plex sans and mono
-          </ExternalLink>{" "}
-          by IBM
-        </li>
-        <li>
           <ExternalLink inline href="https://remixicon.com/">
-            remix icon
+            Remix Icon
           </ExternalLink>{" "}
           by Remix Design
         </li>
@@ -42,28 +49,27 @@ function Credits() {
 
 export default function JournalFooter() {
   return (
-    <footer className="flex items-center justify-between border-t border-light-outline-variant px-4 py-1 helper-text wide:px-8 dark:border-dark-outline-variant">
-      <span>
-        singapore, <Clock timeZone={journalTimeZone} />
-      </span>
-      <TextPopover
-        label="about"
-        className="inset-auto right-4 bottom-12 max-h-[calc(100dvh-4rem)] overflow-y-auto wide:right-8"
-      >
-        <p>Drawn Today is Caleb’s daily sketchbook.</p>
-        <nav
-          aria-label="Project"
-          className="flex gap-4 text-light-primary *:gap-0.5 dark:text-dark-primary"
+    <footer className="lw-footer text-on-surface-muted">
+      <div className="shell-width">
+        <span>
+          Singapore, <Clock timeZone={journalTimeZone} />
+        </span>
+        <TextPopover
+          label="About"
+          className="inset-auto right-4 min-[1200px]:right-8 bottom-14 max-h-[calc(100dvh-5rem)] w-80 space-y-3 overflow-y-auto text-body-md"
         >
-          <ExternalLink href="https://calebnjw.com">
-            calebnjw.com <RiArrowRightUpLine size={14} aria-hidden="true" />
-          </ExternalLink>
-          <ExternalLink href="https://github.com/calebnjw/drawn-today">
-            github <RiArrowRightUpLine size={14} aria-hidden="true" />
-          </ExternalLink>
-        </nav>
-        <Credits />
-      </TextPopover>
+          <p>Drawn Today is Caleb’s daily sketchbook.</p>
+          <nav aria-label="Project" className="flex gap-4 text-body-sm *:gap-1">
+            <ExternalLink href="https://calebnjw.com">
+              calebnjw.com <RiArrowRightUpLine size={16} aria-hidden="true" />
+            </ExternalLink>
+            <ExternalLink href="https://github.com/calebnjw/drawn-today">
+              GitHub <RiArrowRightUpLine size={16} aria-hidden="true" />
+            </ExternalLink>
+          </nav>
+          <Credits />
+        </TextPopover>
+      </div>
     </footer>
   );
 }

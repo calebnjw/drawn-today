@@ -2,12 +2,9 @@
 import { RiMoonClearLine, RiSunLine, RiUserSmileLine } from "@remixicon/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import logo from "../../images/logo_calendar_painted_circle.jpg";
-import { validDate } from "@/journal";
-import Calendar from "./calendar";
-import { useJournal } from "./journal-provider";
-import { Button, ButtonLink } from "./ui/button";
+import { Button } from "./ui/button";
 
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle("dark");
@@ -19,75 +16,48 @@ function toggleTheme() {
 }
 
 export default function Header() {
-  const { data } = useJournal();
   const profile = usePathname() === "/profile";
-  const { date } = useParams<{ date?: string }>();
-  const router = useRouter();
-  const selected =
-    date && validDate(date) && date < data.today ? date : data.today;
-  function select(key: string) {
-    if (key === selected) return;
-    router.push(key === data.today ? "/" : `/journal/${key}`);
-  }
   return (
-    <div className="relative shrink-0">
-      <header className="flex h-14 items-center justify-between gap-2 px-4 wide:px-8">
-        <Link
-          href="/"
-          className="inline-flex shrink-0 items-center gap-2 text-headline-md transition-colors hover:text-light-primary max-[360px]:gap-1 max-[360px]:text-headline-compact dark:hover:text-dark-primary"
-        >
-          <span className="size-8 overflow-hidden rounded-[25%]">
+    <header className="lw-header">
+      <div className="shell-width">
+        <Link href="/" className="journal-brand inline-flex items-center gap-2">
+          <span className="lw-frame size-7">
             <Image
               src={logo}
               alt=""
               width={64}
               height={64}
               loading="eager"
-              className="size-8 scale-[1.85] brightness-[1.04] contrast-[1.06]"
+              className="size-7 scale-[1.85]"
             />
           </span>
-          <span className="lg:sr-only">Drawn Today</span>
+          Drawn Today
         </Link>
         <nav
-          className="flex items-center gap-2 max-[360px]:gap-0"
-          aria-label="Today, theme and account"
+          className="flex items-center gap-3 sm:gap-5"
+          aria-label="Theme and account"
         >
-          {!profile && (
-            <Button
-              id="today-jump-btn-mobile"
-              className="h-9 rounded-lg px-2 text-xs sm:hidden"
-              disabled={selected === data.today}
-              onClick={() => select(data.today)}
-            >
-              Today
-            </Button>
-          )}
-          <Button variant="icon" className="size-9" onClick={toggleTheme}>
-            <span className="dark:hidden">
-              <RiMoonClearLine size={20} aria-hidden="true" />
-              <span className="sr-only">Switch to dark mode</span>
+          <Button variant="theme" onClick={toggleTheme}>
+            <span className="flex items-center gap-2 dark:hidden">
+              <RiMoonClearLine size={14} aria-hidden="true" />
+              <span className="sr-only">Switch to </span>Night
             </span>
-            <span className="hidden dark:block">
-              <RiSunLine size={20} aria-hidden="true" />
-              <span className="sr-only">Switch to light mode</span>
+            <span className="hidden items-center gap-2 dark:flex">
+              <RiSunLine size={14} aria-hidden="true" />
+              <span className="sr-only">Switch to </span>Day
             </span>
           </Button>
-          <ButtonLink
-            variant="icon"
+          <span className="h-4 w-px bg-hairline" aria-hidden="true" />
+          <Link
             href="/profile"
-            aria-label="Open Profile"
             aria-current={profile ? "page" : undefined}
-            className="size-9"
+            className="lw-nav-link flex items-center gap-2"
           >
-            <RiUserSmileLine size={22} aria-hidden="true" />
-          </ButtonLink>
+            <RiUserSmileLine size={14} aria-hidden="true" />
+            Profile
+          </Link>
         </nav>
-      </header>
-      {!profile && (
-        <div className="px-4 pb-1 lg:contents">
-          <Calendar date={selected} data={data} select={select} />
-        </div>
-      )}
-    </div>
+      </div>
+    </header>
   );
 }

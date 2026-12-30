@@ -1,91 +1,85 @@
 @import "tailwindcss" source("../");
+@import "./lit-window.css" layer(components);
 
 @config "../../tailwind.config.js";
 
-@font-face {
-  font-family: "Naturalist";
-  src: local("Naturalist"), local("Naturalist-Regular");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 @theme {
-  --font-naturalist: "Naturalist", cursive;
-  --font-sans: "IBM Plex Sans Variable", sans-serif;
-  --font-prompt: var(--font-naturalist);
-  --font-mono: "IBM Plex Mono", monospace;
-  --text-headline-lg: 1.5rem;
-  --text-headline-lg--line-height: 2rem;
-  --text-headline-lg--font-weight: 600;
-  --text-headline-lg--letter-spacing: -0.3px;
-  --text-headline-md: 1.25rem;
-  --text-headline-md--line-height: 1.75rem;
-  --text-headline-md--font-weight: 600;
-  --text-headline-md--letter-spacing: -0.2px;
-  --text-prompt-display: 76px;
-  --text-headline-compact: 17px;
-  --text-label-md: 13px;
-  --spacing-control-compact: 30px;
-  --text-prompt-lg: 2.75rem;
-  --text-prompt-lg--line-height: 3.375rem;
-  --text-prompt-mobile: 1.875rem;
-  --text-prompt-mobile--line-height: 2.375rem;
-  --text-prompt-md: 1.75rem;
-  --text-prompt-md--line-height: 2.25rem;
-  --text-body-md: 0.875rem;
-  --text-body-md--line-height: 1.3125rem;
-  --text-body-sm: 0.75rem;
-  --text-body-sm--line-height: 1.125rem;
   --text-label-sm: 0.75rem;
-  --text-label-sm--line-height: 0.875rem;
+  --text-label-sm--line-height: 1rem;
   --text-label-sm--font-weight: 500;
   --text-label-sm--letter-spacing: 0.2px;
-  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
-  --breakpoint-wide: 75rem;
+  --spacing-control-compact: 32px;
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.25rem;
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1.125rem;
 }
 
 @layer base {
-  html.dark {
-    color-scheme: dark;
-  }
-  body {
-    @apply flex min-h-dvh flex-col bg-light-surface font-sans text-body-md text-light-on-surface antialiased dark:bg-dark-surface dark:text-dark-on-surface;
-  }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-light-primary dark:outline-dark-outline;
+    @apply outline-2 outline-offset-2 outline-signal;
   }
-  button:enabled {
+  a,
+  button,
+  summary {
+    border-radius: var(--radius-control);
+  }
+  button:enabled,
+  summary {
     cursor: pointer;
   }
   button:disabled {
     cursor: not-allowed;
   }
+  p {
+    max-width: 66ch;
+  }
+  p a {
+    text-underline-offset: 4px;
+    text-decoration: underline 1px var(--color-hairline);
+  }
+  p a:hover {
+    text-decoration-color: var(--color-signal);
+  }
   [role="alert"] {
-    @apply text-center text-light-error wrap-anywhere dark:text-dark-error;
+    @apply text-body-md text-alert wrap-anywhere;
   }
 }
 
 @layer components {
+  :where(button, a).lw-control:not(.lw-mono) {
+    font-weight: 500;
+  }
+  .shell-width {
+    @apply flex w-full items-center justify-between px-4 min-[1200px]:px-8;
+  }
+  .page {
+    @apply mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 pb-16 sm:px-8;
+    padding-top: clamp(var(--space-3xl), 8vh, var(--space-section));
+  }
+  .headline {
+    font-size: clamp(44px, 6vw, 72px);
+    line-height: 1.05;
+    @apply text-balance wrap-anywhere;
+  }
   .card {
-    @apply flex w-full flex-col gap-4 rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-4 sm:p-6 dark:border-dark-outline-variant dark:bg-dark-surface-container-low;
-  }
-  .field {
-    @apply border border-light-outline-variant bg-light-surface-container-lowest placeholder:text-light-outline focus:border-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest dark:placeholder:text-dark-outline dark:focus:border-dark-primary;
-  }
-  .field:not(:focus) {
-    @apply hover:border-light-outline contrast-more:border-light-outline dark:hover:border-dark-outline dark:contrast-more:border-dark-outline;
+    @apply flex w-full flex-col gap-4 rounded-control border border-hairline bg-surface-well p-4 sm:p-6;
   }
   .helper-text {
-    @apply text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant;
-  }
-  .actions {
-    @apply flex w-full flex-col gap-2 sm:flex-row sm:gap-4;
+    @apply text-body-sm text-on-surface-muted;
   }
   .caption {
-    @apply font-prompt text-prompt-md text-balance wrap-anywhere;
+    @apply text-xl leading-snug font-medium text-balance wrap-anywhere;
   }
-  .counter {
-    @apply font-mono text-xs font-medium tabular-nums;
+  .journal-brand {
+    font: 400 24px/28px var(--font-display);
+    letter-spacing: -0.4px;
+  }
+  .journal-brand:hover {
+    color: var(--color-signal);
+  }
+  .journal-prompt {
+    font: 400 clamp(36px, 7.5vw, 76px)/1.2 var(--font-annotation);
+    @apply text-center text-balance wrap-anywhere;
   }
 }

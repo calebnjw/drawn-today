@@ -1,41 +1,27 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
-const hairline =
-  "border border-light-outline-variant dark:border-dark-outline-variant";
-const overlay = `${hairline} rounded-full bg-light-surface-container-lowest/90 text-light-on-surface dark:bg-dark-surface-container-lowest/90 dark:text-dark-on-surface`;
-
+const overlay = "border border-hairline bg-surface text-on-surface";
+const action = "gap-2 border px-5 py-3 text-body-md";
 const styles = {
-  primary: `gap-2 rounded-sm border p-4 leading-5 disabled:opacity-50
-    border-light-primary bg-light-primary text-light-on-primary
-    dark:border-dark-primary dark:bg-dark-primary dark:text-dark-on-primary
-    not-disabled:hover:border-light-primary-container not-disabled:hover:bg-light-primary-container
-    dark:not-disabled:hover:border-dark-primary-container dark:not-disabled:hover:bg-dark-primary-container dark:not-disabled:hover:text-dark-on-primary-container`,
-  upload: `gap-2 rounded-sm border p-4 leading-5
-    border-light-secondary-container bg-light-secondary-container text-light-on-secondary-container enabled:hover:brightness-95
-    dark:border-dark-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container
-    dark:enabled:hover:border-dark-secondary dark:enabled:hover:bg-dark-secondary dark:enabled:hover:text-dark-on-secondary dark:enabled:hover:brightness-100`,
-  secondary: `${hairline} gap-2 rounded-sm p-4 leading-5
-    bg-light-surface-container-lowest enabled:hover:bg-light-surface-container-low
-    dark:bg-dark-surface-container-lowest dark:enabled:hover:border-dark-outline dark:enabled:hover:bg-dark-surface-container-high`,
-  control: `${hairline} disabled:opacity-40
-    bg-light-surface-container-lowest not-disabled:hover:border-light-outline not-disabled:hover:bg-light-surface-container-low disabled:bg-light-surface-container-low
-    dark:bg-dark-surface-container-low dark:not-disabled:hover:border-dark-outline dark:not-disabled:hover:bg-dark-surface-container-high dark:disabled:bg-dark-surface-container`,
-  slide: `${overlay} hover:bg-light-surface-container-low dark:hover:border-dark-outline dark:hover:bg-dark-surface-container-high`,
-  remove: `${overlay} hover:bg-light-error hover:text-light-on-error dark:hover:bg-dark-error dark:hover:text-dark-on-error`,
-  icon: `rounded-sm text-light-on-surface-variant not-disabled:hover:bg-light-surface-container-low enabled:hover:text-light-on-surface
-    dark:text-dark-on-surface-variant dark:not-disabled:hover:bg-dark-surface-container-high dark:enabled:hover:text-dark-on-surface
-    aria-[current=page]:text-light-primary dark:aria-[current=page]:text-dark-primary`,
-  selectedDay:
-    "rounded-sm bg-light-primary text-light-on-primary dark:bg-dark-primary dark:text-dark-on-primary",
-  text: "text-xs text-light-primary enabled:hover:underline dark:text-dark-primary",
-  link: "py-2 underline-offset-4 hover:underline",
+  primary: `${action} border-primary bg-primary text-on-primary not-disabled:hover:border-signal not-disabled:hover:bg-signal not-disabled:hover:text-on-signal`,
+  upload: `${action} border-hairline bg-surface-well text-on-surface enabled:hover:border-signal enabled:hover:text-signal`,
+  secondary: `${action} border-hairline bg-surface not-disabled:hover:border-signal not-disabled:hover:text-signal`,
+  control: `${overlay} not-disabled:hover:border-signal not-disabled:hover:text-signal`,
+  slide: `${overlay} not-disabled:hover:bg-surface-well`,
+  remove: `${overlay} hover:border-alert hover:bg-alert hover:text-on-alert`,
+  icon: "text-on-surface-muted not-disabled:hover:bg-surface-well not-disabled:hover:text-on-surface",
+  theme: "lw-nav-link -my-2 min-h-8 w-12",
+  day: "border border-transparent text-on-surface-muted enabled:hover:bg-surface-well enabled:hover:text-on-surface aria-pressed:border-signal aria-pressed:bg-surface-well aria-pressed:text-signal",
+  selectedDay: "bg-signal text-on-signal",
+  text: "lw-link text-xs text-on-surface",
+  link: "lw-link",
 };
 
 type Variant = keyof typeof styles;
 function classes(variant: Variant, extra: string, compact = false) {
-  const size = compact ? "h-control-compact rounded-sm px-3 py-0 text-xs" : "";
-  return `inline-flex items-center justify-center font-medium transition-colors motion-reduce:transition-none ${styles[variant]} ${size} ${extra}`;
+  const size = compact ? "h-control-compact px-3 py-0 text-xs" : "";
+  return `lw-control inline-flex items-center justify-center disabled:opacity-40 ${styles[variant]} ${size} ${extra}`;
 }
 
 export function Button({
@@ -74,9 +60,7 @@ export function ExternalLink({
   href: string;
   inline?: boolean;
 }) {
-  const style = inline
-    ? "font-medium underline underline-offset-2 hover:text-light-primary dark:hover:text-dark-primary"
-    : classes("link", "");
+  const style = inline ? "lw-link font-medium" : classes("link", "");
   return (
     <a
       {...props}

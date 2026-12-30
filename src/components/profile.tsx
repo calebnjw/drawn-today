@@ -1,5 +1,9 @@
 "use client";
-import { RiArrowLeftLine, RiEditLine, RiLogoutBoxLine } from "@remixicon/react";
+import {
+  RiArrowRightLine,
+  RiEditLine,
+  RiLogoutBoxLine,
+} from "@remixicon/react";
 import Link from "next/link";
 import { lazy, memo, Suspense, useState } from "react";
 import { label, type Entry } from "@/journal";
@@ -13,7 +17,7 @@ import { Tags } from "./ui/chip";
 
 const EditEntry = lazy(() => import("./edit-entry"));
 
-function EntryDate({ date }: { date: string }) {
+function EntryDate({ date, number }: { date: string; number: number }) {
   const {
     data: { today },
   } = useJournal();
@@ -21,28 +25,37 @@ function EntryDate({ date }: { date: string }) {
     <Link
       href={date === today ? "/" : "/journal/" + date}
       prefetch={false}
-      className="hover:text-light-primary hover:underline dark:hover:text-dark-primary"
+      className="group flex items-center gap-3 hover:text-signal max-sm:gap-2"
     >
-      <time dateTime={date} className="counter">
+      <span className="lw-mono text-on-surface-muted">
+        {String(number).padStart(2, "0")}
+      </span>
+      <time
+        dateTime={date}
+        className="lw-mono lw-link group-hover:decoration-signal"
+      >
         {label(date)}
       </time>
+      <RiArrowRightLine size={16} aria-hidden="true" />
     </Link>
   );
 }
 
 const Submission = memo(function Submission({
   entry,
-  first,
+  index,
+  page,
   onEdit,
 }: {
   entry: Entry;
-  first: boolean;
+  index: number;
+  page: number;
   onEdit?: (entry: Entry) => void;
 }) {
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <EntryDate date={entry.date} />
+        <EntryDate date={entry.date} number={(page - 1) * 20 + index + 1} />
         <Button
           compact
           className="gap-1"
@@ -53,8 +66,8 @@ const Submission = memo(function Submission({
           {onEdit ? "Edit" : "Loading…"}
         </Button>
       </div>
-      <EntryContent entry={entry} eagerCover={first}>
-        <h2 className="caption">{entry.prompt}</h2>
+      <EntryContent entry={entry} eagerCover={index === 0}>
+        <h3 className="caption">{entry.prompt}</h3>
         <Tags tools={entry.tools} />
       </EntryContent>
     </>
@@ -99,7 +112,7 @@ function Pagination({
       className="flex items-center justify-between gap-2"
     >
       {link(page - 1, "Previous")}
-      <span className="counter">
+      <span className="lw-mono">
         Page {page} of {pages}
       </span>
       {link(page + 1, "Next")}
@@ -121,13 +134,11 @@ export default function Profile() {
   const { eligible, followed, page, pages, total } = profile;
   return (
     <>
-      <div className="actions">
-        <ButtonLink className="sm:flex-1" href="/">
-          <RiArrowLeftLine size={16} aria-hidden="true" />
-          Return to Daily Check-in
-        </ButtonLink>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="lw-display headline">Profile</h1>
         <Button
-          className="sm:flex-1"
+          compact
+          className="gap-2"
           variant="secondary"
           onClick={async () => {
             try {
@@ -145,12 +156,12 @@ export default function Profile() {
       </div>
       {error && <p role="alert">{error}</p>}
       <ManageTools />
-      <div id="submissions" className="scroll-mt-6">
+      <div id="submissions" className="mt-4 scroll-mt-6">
         <div className="flex items-center gap-2">
-          <h1 className="text-headline-lg">Submissions</h1>
+          <h2 className="lw-display text-4xl">Submissions</h2>
           <Badge>{total}</Badge>
         </div>
-        <small className="helper-text">
+        <small className="lw-mono text-on-surface-muted">
           Prompt follow rate ·{" "}
           {eligible
             ? Math.round((100 * followed) / eligible) +
@@ -163,16 +174,26 @@ export default function Profile() {
         </small>
       </div>
       <Pagination page={page} pages={pages} disabled={!!editing} />
+      {!total && (
+        <p className="text-body-md text-on-surface-muted">
+          No submissions yet. <Link href="/">Return to Daily Check-in</Link>
+        </p>
+      )}
       {list.map((entry, index) => (
         <article key={entry.date} className="card">
           {editing?.date === entry.date ? (
             <Suspense
-              fallback={<Submission entry={entry} first={index === 0} />}
+              fallback={<Submission entry={entry} page={page} index={index} />}
             >
               <EditEntry entry={editing} close={() => setEditing(undefined)} />
             </Suspense>
           ) : (
-            <Submission entry={entry} first={index === 0} onEdit={setEditing} />
+            <Submission
+              entry={entry}
+              page={page}
+              index={index}
+              onEdit={setEditing}
+            />
           )}
         </article>
       ))}

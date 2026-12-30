@@ -12,8 +12,8 @@ Use a separate Supabase project for development to keep test submissions out of 
 
 - `/` shows today's prompt or submitted drawing. `/journal/YYYY-MM-DD` opens a past day directly. `/profile` opens the owner workspace.
 - Unsubmitted images, subjects and tools stay in memory during in-app navigation. Reloading the page or closing the tab clears them.
-- Shared controls live in [src/components/ui](./src/components/ui). The [Archival Studio guide](./DESIGN.md) describes the [Tailwind palettes](./tailwind.config.js) and [shared styles](./src/app/globals.css).
-- The app follows your system theme until you use the moon or sun beside Profile. Your browser remembers the choice across visits.
+- Shared controls live in [src/components/ui](./src/components/ui). The [Lit Window guide](./DESIGN.md) describes the [theme tokens and patterns](./src/app/lit-window.css) and [journal styles](./src/app/globals.css).
+- The app opens in Night mode. Use the Day or Night toggle beside Profile to switch themes. Your browser remembers the choice across visits.
 
 ## Supabase and Vercel
 
@@ -86,6 +86,6 @@ Run `npm run lint`, `npm run build`, then `npm test`. Tests use in-memory Postgr
 
 [Remix Icon](https://remixicon.com/) by [Remix Design](https://github.com/Remix-Design/RemixIcon) provides the interface icons through [`@remixicon/react`](https://www.npmjs.com/package/@remixicon/react), under the [Remix Icon License v1.0](https://github.com/Remix-Design/RemixIcon/blob/master/License).
 
-- The header uses Arrow Left/Right S, Skip Left/Right, Moon Clear, Sun and User Smile.
+- The header uses Moon Clear, Sun and User Smile. The calendar uses Arrow Left/Right S and Skip Left/Right.
 - Drawing and gallery controls use Add, Upload, Close, Arrow Left/Right S, Arrow Up/Down and Edit.
 - Password visibility uses Eye and Eye Off.

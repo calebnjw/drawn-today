@@ -1,3 +1,4 @@
+import Form from "next/form";
 import { useState } from "react";
 import type { Entry } from "@/journal";
 import CheckInDate from "./check-in-date";
@@ -34,7 +35,7 @@ export default function EditEntry({
   });
   const { images } = draft;
   return (
-    <form className="flex flex-col gap-4" onSubmit={editor.submit}>
+    <Form {...editor.formProps} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <CheckInDate
@@ -104,7 +105,6 @@ export default function EditEntry({
         }
       >
         <TextareaField
-          variant="caption"
           {...editor.subjectProps}
           placeholder="What did you draw?"
         />
@@ -115,6 +115,6 @@ export default function EditEntry({
         />
       </EntryContent>
       {editor.error && <p role="alert">{editor.error}</p>}
-    </form>
+    </Form>
   );
 }

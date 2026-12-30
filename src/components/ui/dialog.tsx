@@ -20,8 +20,8 @@ export function Dialog({
 }: DialogProps) {
   const panel = variant === "panel";
   const frame = panel
-    ? "w-[min(22rem,100%-2rem)] border border-light-outline-variant bg-light-surface-container-lowest p-4 shadow-lg dark:border-dark-outline-variant dark:bg-dark-surface-container-low"
-    : "w-[min(448px,100%-32px)] bg-transparent dark:backdrop:bg-dark-surface-container-lowest/75";
+    ? "w-[min(22rem,100%-2rem)] border border-hairline bg-surface-well p-4"
+    : "w-[min(448px,100%-32px)] bg-transparent";
   const close = (
     <Button
       variant="icon"
@@ -36,11 +36,11 @@ export function Dialog({
     <dialog
       {...props}
       aria-label={label}
-      className={`m-auto rounded-lg text-light-on-surface backdrop:bg-light-on-surface/35 dark:text-dark-on-surface ${frame}`}
+      className={`m-auto rounded-control text-on-surface backdrop:bg-on-surface/35 dark:backdrop:bg-surface/75 ${frame}`}
     >
       {panel && (
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">{label}</h2>
+          <h2 className="font-semibold text-base">{label}</h2>
           {close}
         </div>
       )}

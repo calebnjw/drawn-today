@@ -1,39 +1,38 @@
-# Drawn Today · Archival Studio
+# Drawn Today · Lit Window
 
-Use flat surfaces, 1px hairlines and tonal steps to separate controls and cards. Reserve a 2px primary border for the selected day. The borderless header is 56px tall on desktop. On smaller screens the date strip moves to its own row.
+[Lit Window](./src/app/lit-window.css) holds the theme tokens and reusable CSS patterns. [Tailwind](./tailwind.config.js) maps utilities to those variables so each component can use the same class in both themes. [Global styles](./src/app/globals.css) hold journal typography and layout. Start with the [shared controls](./src/components/ui) when building a new view.
 
-The [Tailwind config](./tailwind.config.js) defines the light and dark palettes. Pair light utilities with their `dark:` variants. The [global stylesheet](./src/app/globals.css) loads the config and defines shared typography, fields, cards and keyboard focus styles.
+## Theme and color
 
-## Palette roles
+Night (Blue-Slate Dusk) is the default. The root layout applies a saved Day (Cool Chalk) choice before paint. The toggle saves `light` or `dark` under `theme` and syncs other tabs. Only Night shows the amber glow on the outer wrapper.
 
-Use the palette names below with the appropriate theme prefix. Keep color values in the Tailwind config.
+| Role | Tailwind utilities |
+| --- | --- |
+| Page and text | `bg-surface text-on-surface` |
+| Secondary text | `text-on-surface-muted` |
+| Frames, cards and wells | `border-hairline bg-surface-well` |
+| Primary action | `bg-primary text-on-primary` |
+| Active route, selected date and focus | `text-signal`, `border-signal`, `outline-signal` |
+| Selected tools | `bg-signal text-on-signal` |
+| Warm text | `text-lamplight-text` |
+| Errors | `text-alert`, `border-alert` |
 
-| Use | Dark fill | Dark ink |
-| --- | --- | --- |
-| Page | `surface` | `on-surface` |
-| Inputs, wells, secondary buttons | `surface-container-lowest` | `on-surface` |
-| Cards, chips, days, empty state | `surface-container-low` | `on-surface` |
-| Disabled navigation | `surface-container` | `on-surface` |
-| Hover and selected day in the date strip | `surface-container-high` | `on-surface` or `primary` |
-| Selected tools, selected date in the picker, submit | `primary` | `on-primary` |
-| Submit hover | `primary-container` | `on-primary-container` |
-| Upload | `secondary-container` | `on-secondary-container` |
-| Upload hover | `secondary` | `on-secondary` |
-| Submitted dates and Cover | `tertiary` | `on-tertiary` |
-| Counts and Editing | `tertiary-container` | `on-tertiary-container` |
-| Remove hover | `error` | `on-error` |
-| Slide counter | `inverse-surface` | `inverse-on-surface` |
+Use the theme-aware lamplight text token for readable amber in Day mode. Reserve bright amber for the Night glow and Night text.
 
-Use `on-surface-variant` for helper text and weekday labels, `outline-variant` for hairlines, and `outline` for hover borders, dashed borders and dark focus rings. Fields use stronger borders when the user requests more contrast.
+## Journal layout and type
 
-The calendar tooltip shows the saved subject, scheduled prompt or fallback message. Use the same styles for pointer hover and keyboard focus. In dark mode use `surface-container-low` with an `on-surface-variant` hairline and `on-surface` text.
+- Put the existing calendar logo and Instrument Serif title on the left of the navbar. Day or Night and Profile sit on the right. The brand links home. Profile has an 8px Sage Signal dot when active.
+- Keep the date strip in its own row, 16px below the header. Show three days on phones and a full week on larger screens. A 6px dot marks a submitted day. Support both focus and hover for the calendar tooltip.
+- Keep the daily prompt centered in the bundled Naturalist font. When a custom subject is selected, the prompt fades into a floating text cursor in the same position and typeface. This is the only handwritten element in the view. Use Instrument Serif for other page and primary section headings, Instrument Sans for controls, card titles and prose, and Fragment Mono with tabular numbers for dates and metadata.
+- Place Add tool first in both tool pickers. Center the daily actions underneath. Keep tool names readable by wrapping long labels.
+- Keep the Singapore clock at the left edge of the footer and About at the right. The header and footer have 16px vertical padding and one hairline each.
 
-## Shared controls
+## Shared patterns
 
-Start with [the UI components](./src/components/ui) and keep page layout in the calling feature. Use `.helper-text` for small muted copy. Preserve the shared keyboard focus indicator. The daily subject override shares the prompt’s type, centering and line height, including during the crossfade. Keep it borderless on pointer activation and autofocus.
+- Controls and images have fixed 3px corners. Reserve fully rounded corners for the two sizes of status dot. Separate surfaces with hairlines and tonal changes. Avoid shadows and backdrop filters.
+- Use `InputField` and `TextareaField` with `next/form`. Except for the floating prompt editor, text fields have 8px top padding, zero side and bottom padding, and a single underline. Use a 2px Signal underline for focus and Alert for invalid input. Draft forms keep their values until a successful save.
+- Use `next/link` for navigation. Underline prose links with a 4px offset. Pair numbered index links with the right arrow. Use only line variants from `@remixicon/react`, sized at 14px for compact controls, 16px for labeled controls and 18px for standalone icon buttons.
+- Frame drawings with `.lw-frame` to reserve a tonal background during loading. Use `EmbedGate` for optional third-party scripts with a descriptive fallback. The journal itself has no third-party embeds. The inline theme initializer uses the request nonce and runs before paint.
+- Preserve keyboard focus, reduced motion and the documented exceptions for dynamic tooltip and drag positions. Run `npm run lint && npm run build && npm test` to check the implementation.
 
-Use classes for static styles. Document runtime positioning exceptions next to the affected code. Lint checks inline styles and the test suite checks color literals and palette utilities in `src`. The HTML in `screens` is reference material excluded from deployment.
-
-## Theme controls
-
-The root `dark` class follows the system color scheme until the user selects a theme. The button immediately left of Profile shows Moon Clear to switch to dark mode and Sun to switch to light mode. Save the selection as `light` or `dark` under the `theme` key in local storage.
+The HTML in `screens` is historical reference material excluded from deployment.

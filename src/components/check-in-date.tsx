@@ -141,7 +141,7 @@ export default function CheckInDate({
         }}
       >
         <RiCalendarLine size={16} aria-hidden="true" />
-        <time dateTime={date} className="counter whitespace-nowrap">
+        <time dateTime={date} className="lw-mono whitespace-nowrap">
           <span className="max-[368px]:hidden">{label(date)}</span>
           <span className="min-[368px]:hidden">
             {compactDate.format(new Date(date))}
@@ -152,7 +152,7 @@ export default function CheckInDate({
         <div className="my-2 flex items-center">
           {navigate(-12, "Previous year", RiSkipLeftLine)}
           {navigate(-1, "Previous month", RiArrowLeftSLine)}
-          <span aria-live="polite" className="counter flex-1 text-center">
+          <span aria-live="polite" className="lw-mono flex-1 text-center">
             {monthLabel.format(new Date(month))}
           </span>
           {navigate(1, "Next month", RiArrowRightSLine)}
@@ -163,7 +163,7 @@ export default function CheckInDate({
             <span
               key={name}
               aria-hidden="true"
-              className="py-2 text-xs text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              className="py-2 lw-mono text-on-surface-muted"
             >
               {name}
             </span>
@@ -174,7 +174,7 @@ export default function CheckInDate({
               <Button
                 key={day}
                 variant={date === day ? "selectedDay" : "icon"}
-                className={`counter h-10 disabled:opacity-35 ${i === 0 ? startColumns[offset] : ""}`}
+                className={`lw-mono h-10 disabled:opacity-35 ${i === 0 ? startColumns[offset] : ""}`}
                 aria-label={
                   label(day) + (occupied ? ", already submitted" : "")
                 }

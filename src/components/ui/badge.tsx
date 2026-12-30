@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
 const shape = {
-  editing: "rounded-md px-2 py-1 text-label-sm",
-  count: "counter rounded-full px-2 py-0.5",
-  day: "counter grid size-6 place-items-center rounded-full",
-  cover: "counter absolute bottom-2 left-2 rounded-md px-2 py-0.5",
+  editing: "border border-hairline text-label-sm text-lamplight-text",
+  count: "lw-mono border border-hairline text-on-surface-muted",
+  cover: "lw-mono absolute bottom-2 left-2 bg-primary text-on-primary",
 };
+
 export function Badge({
   children,
   variant = "count",
@@ -13,14 +13,8 @@ export function Badge({
   children: ReactNode;
   variant?: keyof typeof shape;
 }) {
-  const tone =
-    variant === "editing" || variant === "count"
-      ? "dark:bg-dark-tertiary-container dark:text-dark-on-tertiary-container"
-      : "dark:bg-dark-tertiary dark:text-dark-on-tertiary";
   return (
-    <span
-      className={`bg-light-tertiary-container text-light-on-tertiary-container ${tone} ${shape[variant]}`}
-    >
+    <span className={`rounded-control px-2 py-1 ${shape[variant]}`}>
       {children}
     </span>
   );

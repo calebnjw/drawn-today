@@ -19,7 +19,7 @@ export function TextPopover({
       <div
         id={id}
         popover="auto"
-        className={`max-w-[calc(100%-2rem)] rounded-lg border border-light-outline-variant bg-light-surface-container-lowest px-4 py-3 text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface ${className}`}
+        className={`max-w-[calc(100%-2rem)] rounded-control border border-hairline bg-surface-well p-4 text-on-surface ${className}`}
       >
         {children}
       </div>

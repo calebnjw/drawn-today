@@ -13,7 +13,9 @@ function SaveTime({ label, value }: { label: string; value: string | null }) {
   return (
     <span>
       {label}{" "}
-      <time dateTime={value}>{savedTime.format(new Date(value))} SGT</time>
+      <time className="lw-mono" dateTime={value}>
+        {savedTime.format(new Date(value))} SGT
+      </time>
     </span>
   );
 }

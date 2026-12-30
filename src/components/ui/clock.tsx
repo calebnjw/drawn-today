@@ -29,5 +29,5 @@ export function Clock({ timeZone }: { timeZone: string }) {
     };
   }, [timeZone]);
 
-  return time ? <time className="tabular-nums">{time}</time> : "--:--";
+  return time ? <time className="lw-mono">{time}</time> : "--:--";
 }

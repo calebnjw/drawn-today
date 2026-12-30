@@ -338,20 +338,22 @@ test(
     function checkJournalFooter(html) {
       const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0];
       assert.ok(footer);
-      assert.match(footer, /singapore,/);
-      assert.ok(footer.includes(">about</button>"));
+      assert.match(footer, /Singapore,/);
+      assert.ok(footer.includes(">About</button>"));
       const about = footer.match(/<div\b[^>]*popover="auto".*?<\/div>/s)?.[0];
       assert.ok(about);
       assert.doesNotMatch(footer.replace(about, ""), /<a\b/);
       assert.ok(about.includes('href="https://calebnjw.com"'));
       assert.ok(about.includes(">calebnjw.com"));
       assert.ok(about.includes('href="https://github.com/calebnjw/drawn-today"'));
-      assert.ok(about.includes(">github"));
+      assert.ok(about.includes(">GitHub"));
       const credits = about.match(/<details\b[^>]*>(.*?)<\/details>/s)?.[1];
       assert.ok(credits);
-      assert.match(credits, /<summary\b[^>]*>credits/);
+      assert.match(credits, /<summary\b[^>]*>Credits/);
       assert.ok(credits.includes('href="https://typeheist.co/font/naturalist/"'));
-      assert.ok(credits.includes('href="https://www.ibm.com/plex/"'));
+      for (const font of ["Instrument+Serif", "Instrument+Sans", "Fragment+Mono"]) {
+        assert.ok(credits.includes(`href="https://fonts.google.com/specimen/${font}"`));
+      }
       assert.ok(credits.includes('href="https://remixicon.com/"'));
       assert.ok(credits.includes("Google AI"));
     }
@@ -362,10 +364,18 @@ test(
         assert.match(home, /href="\/profile"/);
         assert.match(home, /Submit Check-in/);
         checkJournalFooter(home);
+        assert.match(home, /<html[^>]*class="dark"/);
+        assert.match(home, /<header[^>]*lw-header/);
         assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
+        assert.match(home, /journal-brand[^>]*>.*?Drawn Today<\/a>/s);
+        assert.match(home, /journal-prompt[^>]*><h1[^>]*>Draw a pair<\/h1>/);
+        assert.match(home, /aria-label="Tools and mediums"[^>]*><button[^>]*>.*?Add tool<\/button>/s);
+        assert.equal(home.match(/href="\/"/g)?.length, 1);
         const profile = await page("/profile");
         assert.match(profile, /Sign in to Sketchbook/);
-        assert.doesNotMatch(profile, /<footer\b/);
+        checkJournalFooter(profile);
+        assert.match(profile, /aria-current="page"[^>]*>.*?Profile<\/a>/s);
+        assert.match(profile, /<input[^>]*class="lw-input/);
         const past = await page("/journal/2020-02-29");
         checkJournalFooter(past);
         assert.match(past, /February 29, 2020/);
@@ -601,6 +611,7 @@ test(
         assert.ok(info.width <= 256);
         const home = await page("/");
         assert.ok(home.includes(encodeURIComponent(imagePath)));
+        assert.match(home, /<img[^>]*srcSet="[^"]*\/_next\/image/i);
         checkJournalFooter(home);
         checkJournalFooter(await page(`/journal/${today}`));
         const thumbnail = await fetch(
