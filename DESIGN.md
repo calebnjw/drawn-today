@@ -93,6 +93,7 @@ Use the theme-aware lamplight text token for readable amber in Day mode. Reserve
 
 ## Journal layout and type
 
+- Center the navbar, date strip and footer content within 1440px, including horizontal padding. Keep the background and dividers full width.
 - Put the circular calendar logo and Instrument Serif title on the left of the navbar. Day or Night and Profile sit on the right. The brand links home. The active Profile link uses weight 600 and `aria-current="page"`.
 - Keep the date strip in its own row, aligned to the header margins and 16px below it. Extend the bottom hairline to both edges of the viewport. Show three days on phones and a full week on larger screens.
 - Keep Today inline after the arrows. In the three-day view, give all three icon buttons a 44 × 48px target and reduce the gaps to 4px below 360px. In the week view, keep the compact 36px buttons. Use 18px icons with “Back to today” as the calendar button’s accessible label and tooltip. Disable it on the current day to keep the row stable.

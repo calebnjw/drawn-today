@@ -70,7 +70,7 @@ export default function JournalFooter() {
         </span>
         <TextPopover
           label="About"
-          className="inset-auto right-4 min-[1200px]:right-8 bottom-14 max-h-[calc(100dvh-5rem)] w-80 space-y-3 overflow-y-auto text-body-md"
+          className="about-popover inset-auto right-4 min-[1200px]:right-8 bottom-14 max-h-[calc(100dvh-5rem)] w-80 space-y-3 overflow-y-auto text-body-md"
         >
           <p>Drawn Today is Caleb’s daily sketchbook.</p>
           <nav aria-label="Project" className="flex gap-4 text-body-sm *:gap-1">
