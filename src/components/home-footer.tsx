@@ -11,14 +11,14 @@ export default function HomeFooter() {
       </span>
       <nav aria-label="Project" className="ml-auto flex gap-3 sm:gap-5">
         <TextPopover
-          label="About"
+          label="about"
           className="inset-auto right-4 bottom-12 wide:right-8"
         >
           Drawn Today is Caleb’s daily sketchbook.
         </TextPopover>
         <ExternalLink href="https://calebnjw.com">calebnjw.com</ExternalLink>
         <ExternalLink href="https://github.com/calebnjw/drawn-today">
-          GitHub
+          github
         </ExternalLink>
       </nav>
     </footer>

@@ -187,9 +187,11 @@ test(
       const footer = html.match(/<footer\b.*?<\/footer>/s)?.[0];
       assert.ok(footer);
       assert.match(footer, /singapore,/);
-      assert.match(footer, />About<\/button>/);
+      assert.ok(footer.includes(">about</button>"));
       assert.ok(footer.includes('href="https://calebnjw.com"'));
+      assert.ok(footer.includes(">calebnjw.com</a>"));
       assert.ok(footer.includes('href="https://github.com/calebnjw/drawn-today"'));
+      assert.ok(footer.includes(">github</a>"));
     }
     await t.test(
       "initial views render directly at their own URLs",
