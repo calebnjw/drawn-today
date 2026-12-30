@@ -57,7 +57,6 @@ export default function EntryContent({
       <div className="flex flex-col gap-4">
         {children}
         <div className="flex flex-col gap-1 helper-text">
-          {editor?.promptChoice}
           {custom && assignment && (
             <p className="wrap-anywhere">
               {editor && editor.draft.date !== entry.date

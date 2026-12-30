@@ -72,7 +72,8 @@
     @apply text-body-sm text-on-surface-muted;
   }
   .caption {
-    @apply text-xl leading-snug font-medium text-balance wrap-anywhere;
+    font: 400 1.75rem/1.2 var(--font-annotation);
+    @apply text-balance wrap-anywhere;
   }
   .journal-brand {
     font: 400 24px/28px var(--font-display);

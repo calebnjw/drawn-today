@@ -8,6 +8,7 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
+  type KeyboardEvent,
 } from "react";
 import { useJournal } from "./journal-provider";
 import { label, type Entry } from "@/journal";
@@ -50,8 +51,28 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
     // Only a successful save should clear its fields.
     onReset: (event: FormEvent<HTMLFormElement>) => event.preventDefault(),
   };
+  // Textareas match :focus-visible on pointer focus and autofocus, too.
+  // Keep the floating caret alone unless the user navigates by keyboard.
+  const [showFocus, setShowFocus] = useState(false);
+  const promptEvents = {
+    onPointerDownCapture: () => setShowFocus(false),
+    onKeyDownCapture(event: KeyboardEvent<HTMLElement>) {
+      if (
+        event.key === "Tab" ||
+        (event.key === " " && event.target instanceof HTMLInputElement)
+      )
+        setShowFocus(true);
+    },
+  };
+  const subjectStyle = entry
+    ? "caption"
+    : "col-start-1 row-start-1 px-2 text-center transition-opacity duration-(--duration-enter) ease-(--ease-enter) starting:opacity-0";
   const subjectProps = {
     form: formId,
+    variant: "floating" as const,
+    autoFocus: true,
+    onBlur: () => setShowFocus(true),
+    className: `${subjectStyle} ${showFocus ? "" : "outline-hidden"}`,
     "aria-label": "Drawing subject",
     "aria-invalid": Boolean(error && custom && !subject.trim()),
     maxLength: 500,
@@ -161,6 +182,7 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
     dateWarning,
     custom,
     subjectProps,
+    promptEvents,
     promptChoice,
     uploadButton,
   };
@@ -178,21 +200,15 @@ export default function Editor(props: Props) {
     dateWarning,
     custom,
     subjectProps,
+    promptEvents,
     promptChoice,
     uploadButton,
   } = useEntryForm(props);
-  // Textareas match :focus-visible even on pointer focus and autofocus.
-  // Show a focus outline only when the user reaches the editor by keyboard.
-  const [showFocus, setShowFocus] = useState(false);
   return (
     <>
       <section
+        {...promptEvents}
         className="flex w-full flex-1 flex-col items-center justify-center gap-5 pb-12 sm:gap-6 sm:pb-16"
-        onPointerDownCapture={() => setShowFocus(false)}
-        onKeyDownCapture={(event) => {
-          if (event.key === "Tab" || (event.key === " " && !custom))
-            setShowFocus(true);
-        }}
       >
         {dateWarning}
         <time className="lw-mono text-on-surface-muted" dateTime={date}>
@@ -205,15 +221,7 @@ export default function Editor(props: Props) {
           >
             {assignment}
           </h1>
-          {custom && (
-            <TextareaField
-              {...subjectProps}
-              variant="floating"
-              autoFocus
-              onBlur={() => setShowFocus(true)}
-              className={`col-start-1 row-start-1 -my-[0.125em] px-2 py-[0.125em] transition-opacity duration-(--duration-enter) ease-(--ease-enter) starting:opacity-0 ${showFocus ? "" : "outline-hidden"}`}
-            />
-          )}
+          {custom && <TextareaField {...subjectProps} />}
         </div>
         {promptChoice}
       </section>

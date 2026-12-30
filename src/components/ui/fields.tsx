@@ -17,7 +17,7 @@ export function TextareaField({
 }: ComponentProps<"textarea"> & { variant?: "default" | "floating" }) {
   const field =
     variant === "floating"
-      ? "w-full appearance-none border-0 bg-transparent text-center caret-current"
+      ? "-my-[0.125em] w-full appearance-none border-0 bg-transparent py-[0.125em] caret-current"
       : "lw-input";
   return (
     <textarea

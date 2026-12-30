@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 
 const overlay = "border border-hairline bg-surface text-on-surface";
-const action = "gap-2 border px-5 py-3 text-body-md";
+const action = "gap-2 border";
 const styles = {
   primary: `${action} border-primary bg-primary text-on-primary not-disabled:hover:border-signal not-disabled:hover:bg-signal not-disabled:hover:text-on-signal`,
   upload: `${action} border-hairline bg-surface-well text-on-surface enabled:hover:border-signal enabled:hover:text-signal`,
@@ -20,7 +20,11 @@ const styles = {
 
 type Variant = keyof typeof styles;
 function classes(variant: Variant, extra: string, compact = false) {
-  const size = compact ? "h-control-compact px-3 py-0 text-xs" : "";
+  const size = compact
+    ? "h-control-compact px-3 py-0 text-xs"
+    : variant === "primary" || variant === "secondary" || variant === "upload"
+      ? "px-5 py-3 text-body-md"
+      : "";
   return `lw-control inline-flex items-center justify-center disabled:opacity-40 ${styles[variant]} ${size} ${extra}`;
 }
 

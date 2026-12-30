@@ -12,6 +12,10 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { TextareaField } from "./ui/fields";
 
+function placeCaretAtEnd(field: HTMLTextAreaElement | null) {
+  if (field) field.setSelectionRange(field.value.length, field.value.length);
+}
+
 export default function EditEntry({
   entry,
   close,
@@ -60,11 +64,11 @@ export default function EditEntry({
               });
             }}
           />
-          <span className="max-[459px]:sr-only">
+          <span className="max-[468px]:sr-only">
             <Badge variant="editing">Editing</Badge>
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-2 max-[410px]:[&>button]:px-2">
+        <div className="grid w-34 shrink-0 grid-cols-2 gap-2 max-[432px]:w-28 [&>button]:px-1">
           <Button
             variant="secondary"
             compact
@@ -104,10 +108,10 @@ export default function EditEntry({
           </>
         }
       >
-        <TextareaField
-          {...editor.subjectProps}
-          placeholder="What did you draw?"
-        />
+        <div {...editor.promptEvents} className="flex flex-col gap-2">
+          <TextareaField {...editor.subjectProps} ref={placeCaretAtEnd} />
+          {editor.promptChoice}
+        </div>
         <ToolPicker
           selected={draft.tools}
           savedIds={entry.toolIds}

@@ -27,11 +27,12 @@ Use the theme-aware lamplight text token for readable amber in Day mode. Reserve
 - On submitted days, center the entry between the date strip and the footer. Show the date above the drawing, then the Naturalist caption and tool tags below. On desktop, let the drawing fill the remaining height without cropping it.
 - Place Add tool first in both tool pickers. Center the daily actions underneath. Keep tool names readable by wrapping long labels.
 - Give both Profile actions equal width across the content area. Stack them at full width on phones.
+- Use 28px Naturalist for saved and editable Profile captions. Open the editor with a floating caret at the end of the caption and put the prompt checkbox directly below it. Match the Editing badge to the 32px date control and give Save and Cancel equal dimensions.
 - Set the city and time together in 12px Instrument Sans with tabular numbers at the left edge of the footer and keep About at the right. The header and footer have 16px vertical padding and one hairline each.
 
 ## Shared patterns
 
-- Controls and images have fixed 3px corners. The logo and submitted day numbers are circular. Separate surfaces with hairlines and tonal changes. Avoid shadows and backdrop filters.
+- Tailwind Preflight applies `box-sizing: border-box` globally. Keep this reset when using Lit Window in another project. Controls and images have fixed 3px corners. The logo and submitted day numbers are circular. Separate surfaces with hairlines and tonal changes. Avoid shadows and backdrop filters.
 - Use `InputField` and `TextareaField` with `next/form`. Except for the floating prompt editor, text fields have 8px top padding, zero side and bottom padding, and a single underline. Use a 2px Signal underline for focus and Alert for invalid input. Draft forms keep their values until a successful save.
 - Use `next/link` for navigation. Underline prose links with a 4px offset. Pair numbered index links with the right arrow. Use only line variants from `@remixicon/react`, sized at 14px for compact controls, 16px for labeled controls and 18px for standalone icon buttons.
 - Frame drawings with `.lw-frame` to reserve a tonal background during loading. Use `EmbedGate` for optional third-party scripts with a descriptive fallback. The journal itself has no third-party embeds. The inline theme initializer uses the request nonce and runs before paint.
