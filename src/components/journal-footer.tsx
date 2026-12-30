@@ -51,7 +51,7 @@ export default function JournalFooter() {
   return (
     <footer className="lw-footer text-on-surface-muted">
       <div className="shell-width flex items-center justify-between">
-        <span className="lw-mono">
+        <span className="text-body-sm tabular-nums">
           Singapore, <Clock timeZone={journalTimeZone} />
         </span>
         <TextPopover

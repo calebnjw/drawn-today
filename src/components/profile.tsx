@@ -136,7 +136,7 @@ export default function Profile() {
   return (
     <>
       <h1 className="lw-display headline">Profile</h1>
-      <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+      <div className="actions">
         <ButtonLink href="/">
           <RiArrowLeftLine size={16} aria-hidden="true" />
           Return to Daily Check-in

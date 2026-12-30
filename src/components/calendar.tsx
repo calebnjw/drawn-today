@@ -166,8 +166,8 @@ export default function Calendar({ selected }: { selected?: string }) {
     );
   }
   return (
-    <div className="shell-width pt-4">
-      <div className="border-b border-hairline pb-4">
+    <div className="border-b border-hairline">
+      <div className="shell-width py-4">
         <div
           role="group"
           aria-label="Week navigation"
