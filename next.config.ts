@@ -1,8 +1,11 @@
 import type { NextConfig } from "next";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 import { existsSync } from "node:fs";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // TelegramBot is absent from Next's default list. Keep cards in <head>.
+  htmlLimitedBots: new RegExp(HTML_LIMITED_BOT_UA_RE.source + "|TelegramBot", "i"),
   images: {
     localPatterns: [
       { pathname: "/_next/static/media/**", search: "" },

@@ -50,6 +50,7 @@ In **SQL Editor**, open a new query for each file below. Paste the complete SQL 
 | 008 | [Prompt day](../supabase/migrations/202612300008_prompt_day.sql) | Links between entries and their prompts |
 | 009 | [Move entry](../supabase/migrations/202612300009_move_entry.sql) | Date changes for published entries |
 | 010 | [Journal view](../supabase/migrations/202612300010_journal_view.sql) | The day, editor and paginated Profile queries |
+| 011 | [Link previews](../supabase/migrations/202701010011_link_previews.sql) | Public reads and cleanup protection for the current cover JPEG |
 
 The migrations create storage and its policies. Keep the bucket private and row-level security enabled. The app uses signed uploads and checks that a drawing is published before serving it.
 

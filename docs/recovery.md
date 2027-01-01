@@ -44,4 +44,6 @@ The restored `journal/` directory contains `manifest.json`, `snapshot.json`, the
    | Before 007 | 007, 009, then 010 | The check-in, its two tool links and its image are unchanged. |
    | Before 010 | 010 | The owner sees one page with the original check-in. Verify its image, linked tool and prompt history. |
 
+   After the checks above, apply [011](../supabase/migrations/202701010011_link_previews.sql) for [link previews](./operations.md#link-previews).
+
 6. Confirm all 369 scheduled dates and the original tool order. Verify that the owner can manage entries, signed-out visitors can read the published journal, and future prompts remain hidden. Remove the temporary plaintext restore when verification is complete.
