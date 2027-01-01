@@ -1,5 +1,5 @@
 import { Button } from "@calebnjw/index";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { cookie } from "@/server/session";
@@ -9,6 +9,18 @@ import Form from "next/form";
 import Calendar from "./calendar";
 import JournalProvider from "./journal-provider";
 
+// The page and its link metadata share a single request-scoped read.
+export const loadSketchbook = cache(async (key?: string | number) => {
+  await connection();
+  return snapshot(
+    (await cookies()).get(cookie)?.value,
+    typeof key === "number" ? { page: key } : { date: key },
+  ).catch((error) => {
+    console.error("Unable to load journal", error.message);
+    return null;
+  });
+});
+
 export default async function Sketchbook({
   children,
   view = {},
@@ -16,14 +28,7 @@ export default async function Sketchbook({
   children: ReactNode;
   view?: JournalView;
 }) {
-  await connection();
-  const initial = await snapshot(
-    (await cookies()).get(cookie)?.value,
-    view,
-  ).catch((error) => {
-    console.error("Unable to load journal", error.message);
-    return null;
-  });
+  const initial = await loadSketchbook("page" in view ? view.page : view.date);
   if (!initial)
     return (
       <main className="m-auto text-center" role="alert">

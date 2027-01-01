@@ -234,6 +234,7 @@ test("mixed galleries preserve format and protect only published paths", async (
   const { db, migrate, owner, session } = await database(t);
   await migrate("202612290004_catalog");
   await migrate("202612290005_avif");
+  await migrate("202701010011_link_previews");
   const webp = randomUUID();
   const avif = randomUUID();
   await db.exec(`
@@ -245,6 +246,8 @@ test("mixed galleries preserve format and protect only published paths", async (
       ('drawn-today','${webp}.webp'),
       ('drawn-today','${avif}.avif'),
       ('drawn-today','${webp}.avif'),
+      ('drawn-today','${webp}.jpg'),
+      ('drawn-today','${avif}.jpg'),
       ('drawn-today','staging/test');
   `);
   const entry = {
@@ -275,9 +278,9 @@ test("mixed galleries preserve format and protect only published paths", async (
     (await db.query("select name from storage.objects")).rows
       .map((r) => r.name)
       .sort();
-  assert.deepEqual(await paths(), [webp + ".webp", avif + ".avif"].sort());
+  assert.deepEqual(await paths(), [webp + ".webp", avif + ".avif", avif + ".jpg"].sort());
   await db.exec("set role authenticated; delete from storage.objects");
-  assert.deepEqual(await paths(), [webp + ".webp", avif + ".avif"].sort());
+  assert.deepEqual(await paths(), [webp + ".webp", avif + ".avif", avif + ".jpg"].sort());
 });
 
 test("duplicate scheduled wording aborts the migration without losing the old schema", async (t) => {

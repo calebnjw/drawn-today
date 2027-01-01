@@ -41,6 +41,14 @@ Optimized drawings use a four-hour minimum cache lifetime. The original image ro
 
 The private `drawn-today` bucket can impose stricter limits. Signed uploads go straight to `staging/` for validation before publishing. Only published images are publicly readable. Interrupted uploads can leave private files in `staging/`. Review and remove old staging files in Storage if necessary.
 
+## Link previews
+
+Apply [migration 011](../supabase/migrations/202701010011_link_previews.sql) before deploying link previews. Keep the bucket private and allow JPEG uploads. The homepage uses [the static card](../public/share.jpg). Replace it and the alt text in [share.ts](../src/server/share.ts) when rebranding.
+
+Share a published entry at `/journal/YYYY-MM-DD` to include its date, caption and first drawing. Saving creates a 1200 × 630 JPEG under 100 KB, with white padding to fit the whole drawing. The app reuses it on date and caption changes. Changing the first drawing retires the previous JPEG. Messaging apps may keep older copies.
+
+Older entries and failed preview uploads use the homepage card. Save the entry again to create a missing preview. Requests never resize the drawing.
+
 ## Recover the Supabase journal
 
 Follow the [recovery guide](./recovery.md) to choose and restore a verified backup in an isolated Supabase project. Backups and credentials stay outside this repository.

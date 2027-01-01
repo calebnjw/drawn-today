@@ -14,6 +14,7 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
   await migrate("202612300008_prompt_day");
   await migrate("202612300009_move_entry");
   await migrate("202612300010_journal_view");
+  await migrate("202701010011_link_previews");
   await db.exec(`insert into drawn.owner(user_id) values ('${owner}')`);
   const email = "test@example.com";
   const password = randomUUID();
@@ -145,6 +146,9 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
         for (const path of body.prefixes) files.delete(path);
         return json([]);
       }
+      const info = "/storage/v1/object/info/drawn-today/";
+      if (route.startsWith(info) && files.has(route.slice(info.length)))
+        return json({ name: route.slice(info.length) });
       const prefix = "/storage/v1/object/drawn-today/";
       if (route.startsWith(prefix)) {
         const name = route.slice(prefix.length);
@@ -172,6 +176,7 @@ export async function journalBackend(t, { legacyTools = false } = {}) {
   t.after(() => server.close());
   return {
     db,
+    files,
     email,
     password,
     env: {

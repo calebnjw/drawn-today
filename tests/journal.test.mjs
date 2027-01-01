@@ -103,7 +103,7 @@ test("browsers renew independently across page loads, polling and logout", async
 });
 
 test("Profile pages share totals and the calendar loads only nearby captions", async (t) => {
-  const { env, email, password, db } = await journalBackend(t);
+  const { env, email, password, db, files } = await journalBackend(t);
   await db.exec(`
     insert into public.prompts(day, subject)
       select drawn.today() - n, 'Sketch ' || n from generate_series(2,39) n;
@@ -184,6 +184,16 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
   assert.match(html, /75% \(30 of 40\)/);
 
   const entry = day.entries[dates[30]];
+  const cover = entry.images[0].id;
+  const previewURL = origin + "/api/previews/" + cover + ".jpg";
+  assert.deepEqual(
+    Buffer.from(await (await fetch(previewURL)).arrayBuffer()),
+    readFileSync("public/share.jpg"),
+  );
+  files.set(cover + ".webp", {
+    type: "image/webp",
+    bytes: await sharp("images/logo_calendar_painted_circle.jpg").webp().toBuffer(),
+  });
   const edit = new URLSearchParams({
     date: entry.date,
     revision: entry.revision,
@@ -192,6 +202,7 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
   });
   const updated = await post(edit, cookie, "?page=2");
   assert.equal(updated.status, 200);
+  assert.equal(files.get(cover + ".jpg")?.type, "image/jpeg");
   const result = await updated.json();
   assert.equal(result.profile.page, 2);
   assert.equal(result.profile.followed, 31);
@@ -242,7 +253,7 @@ test(
   "owner-only publishing, concurrent edits and session revocation",
   { timeout: 20000 },
   async (t) => {
-    const { env, email, password, db } = await journalBackend(t);
+    const { env, email, password, db, files } = await journalBackend(t);
     const cache = mkdtempSync(join(tmpdir(), "journal-cache-"));
     t.after(() => rmSync(cache, { recursive: true, force: true }));
     const purgeLog = join(cache, "purges.jsonl");
@@ -625,6 +636,32 @@ test(
     const { revision, images, toolIds } = (await saved.json()).entries[today];
     assert.equal((await get()).assignments[today], "Draw a pair");
     assert.equal((await get()).entries[today].prompt, "Blue sky");
+    const card = async (path) => {
+      const response = await fetch(origin + path, {
+        headers: { "user-agent": "TelegramBot" },
+      });
+      return (await response.text()).split("</head>")[0];
+    };
+    const preview = (photo) => origin + "/api/previews/" + photo.id + ".jpg";
+    await t.test("Telegram gets a static home card and the published date's JPEG", async () => {
+      const home = await card("/");
+      assert.ok(home.includes('property="og:image" content="' + origin + '/share.jpg"'));
+      const day = await card("/journal/" + today);
+      assert.match(day, /property="og:title" content="December 29, 2026 · Drawn Today"/);
+      assert.match(day, /property="og:description" content="Blue sky"/);
+      assert.match(day, /name="twitter:card" content="summary_large_image"/);
+      const url = preview(images[0]);
+      assert.ok(day.includes('property="og:image" content="' + url + '"'));
+      assert.ok(day.includes('name="twitter:image" content="' + url + '"'));
+      const response = await fetch(url);
+      assert.equal(response.headers.get("content-type"), "image/jpeg");
+      const bytes = Buffer.from(await response.arrayBuffer());
+      assert.notDeepEqual(bytes, readFileSync("public/share.jpg"));
+      assert.ok(bytes.length < 100_000);
+      const info = await sharp(bytes).metadata();
+      assert.deepEqual([info.format, info.width, info.height], ["jpeg", 1200, 630]);
+      assert.doesNotMatch(await card("/journal/2026-12-28"), /api\/previews/);
+    });
     const profile = await page("/profile", cookie);
     assert.doesNotMatch(profile, /aria-label="Submission pages"/);
     assert.match(profile, /Published<\/dt><dd><time [^>]*>/);
@@ -754,6 +791,11 @@ test(
         const published = (await result.json()).entries[today];
         assert.equal(published.images[1].id, images[0].id);
         assert.equal(published.images[0].name, "second.jpg");
+        assert.ok((await card("/journal/" + today)).includes(preview(published.images[0])));
+        assert.deepEqual(
+          Buffer.from(await (await fetch(preview(images[0]))).arrayBuffer()),
+          readFileSync("public/share.jpg"),
+        );
         assert.equal(
           (
             await post(
@@ -785,11 +827,18 @@ test(
     assert.equal((await post(entry, cookie)).status, 200);
     assert.equal((await fetch(origin + removedPath)).status, 404);
     assert.equal((await get()).entries[today].prompt, "Open sky");
+    assert.notDeepEqual(
+      Buffer.from(await (await fetch(preview(images[0]))).arrayBuffer()),
+      readFileSync("public/share.jpg"),
+    );
     assert.deepEqual((await get()).entries[today].tools, ["Film"]);
     await t.test(
       "move an existing gallery without uploading it again",
       async () => {
         const original = (await get()).entries[today];
+        const key = original.images[0].id + ".jpg";
+        const stored = files.get(key);
+        assert.ok(stored);
         const date = "2026-12-28";
         const move = new URLSearchParams({
           sourceDate: today,
@@ -847,6 +896,8 @@ test(
         gap.set("expectedAssignment", "");
         assert.equal((await post(gap, cookie)).status, 200);
         const moved = (await get("?date=2026-12-26")).entries["2026-12-26"];
+        assert.equal(files.get(key), stored);
+        assert.deepEqual([...files.keys()].filter((k) => k.endsWith(".jpg")), [key]);
         assert.equal(moved.assignedPrompt, null);
         assert.equal(moved.prompt, original.prompt);
         assert.equal(moved.followedPrompt, null);
@@ -978,11 +1029,12 @@ test("Supabase staging validates the downloaded object before publishing", async
       form.set(path, "sketch." + format);
       const saved = await post(form, cookie);
       assert.equal(saved.status, 200, format);
-      const output = await sharp(writes.at(-1)).metadata();
+      const output = await sharp(writes.at(-2)).metadata();
       assert.equal(output.mediaType, "image/avif");
       assert.equal(output.width, 16);
+      assert.equal((await sharp(writes.at(-1)).metadata()).format, "jpeg");
     }
-    assert.equal(writes.length, 6);
+    assert.equal(writes.length, 12);
   });
   await t.test("resizes a small PNG with 72 million pixels without cropping", async () => {
     type = "image/png";
@@ -992,7 +1044,7 @@ test("Supabase staging validates the downloaded object before publishing", async
     }).png().toBuffer();
     const response = await post(form, cookie);
     assert.equal(response.status, 200);
-    const output = await sharp(writes.at(-1)).metadata();
+    const output = await sharp(writes.at(-2)).metadata();
     assert.equal(output.mediaType, "image/avif");
     assert.equal(output.width, 4000);
     assert.equal(output.height, 8000);

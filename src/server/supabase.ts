@@ -116,6 +116,19 @@ export async function cloudSave(
       if (error) throw new Error("Could not upload drawing.");
       uploaded.push(path);
     }
+    const cover = entry.images[0];
+    try {
+      const { uploadPreview } = await import("./preview");
+      const path = await uploadPreview(
+        db.storage.from(bucket),
+        cover,
+        pending.get(cover.id),
+      );
+      if (path) uploaded.push(path);
+    } catch {
+      // An optional preview must never prevent publishing a drawing.
+      console.warn("Could not save link preview. Using the default card.");
+    }
     const { data, error } = await db.rpc("save_journal_entry", {
       payload: entry,
       expected: prior?.revision ?? null,
@@ -129,16 +142,16 @@ export async function cloudSave(
       [];
     if (!committed) {
       await discard(token, uploaded);
-    } else if (removed.length) {
+    } else {
+      const unused = removed.map((p) => p.id + "." + p.format);
+      const previous = prior?.images[0];
+      if (previous && previous.id !== entry.images[0].id)
+        unused.push(previous.id + ".jpg");
       // The committed links control Storage access. Purge all sizes without
       // serving a stale image while Vercel checks the now-unpublished source.
-      const sources = removed.map(imageUrl);
       await Promise.all([
-        discard(
-          token,
-          removed.map((p) => p.id + "." + p.format),
-        ),
-        purgeDrawings(sources),
+        discard(token, unused),
+        removed.length && purgeDrawings(removed.map(imageUrl)),
       ]);
     }
   }
