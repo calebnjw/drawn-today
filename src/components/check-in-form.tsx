@@ -154,8 +154,7 @@ export function useEntryForm({ draft, onChange, save, entry }: Props) {
           if (message) return setError(message);
           const files = selected.map((file) => ({
             file,
-            name: file.name,
-            id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
+            id: crypto.randomUUID(),
           }));
           update({ images: [...images, ...files] });
         }}
@@ -244,13 +243,13 @@ export default function Editor(props: Props) {
               className="sm:flex-1"
               disabled={saveDisabled}
             >
-              {busy ? "Saving…" : "Submit Check-in"}
+              {busy ? "Preparing and saving…" : "Submit Check-in"}
               <RiArrowRightLine size={16} aria-hidden="true" />
             </Button>
           </div>
           {!images.length && (
             <small className="text-center index-helper">
-              Upload at least one image to submit.
+              Upload at least one still JPEG, PNG or WebP.
             </small>
           )}
           {error && (

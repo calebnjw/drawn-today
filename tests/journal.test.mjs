@@ -113,8 +113,8 @@ test("Profile pages share totals and the calendar loads only nearby captions", a
         case when n < 40 then drawn.today() - n end,
         case when n >= 30 then 'My sketch ' || n end
       from generate_series(0,44) n;
-    insert into public.entry_images(day,id,name,position)
-      select day, gen_random_uuid(), 'sketch.webp', 0 from public.entries;
+    insert into public.entry_images(day,id,position)
+      select day, gen_random_uuid(), 0 from public.entries;
     insert into storage.objects(bucket_id, name)
       select 'drawn-today', id::text || '.' || format from public.entry_images;
   `);
@@ -782,7 +782,7 @@ test(
           promptUsage: "custom",
           revision,
           images: path,
-          [path]: "second.jpg",
+          ["orientation:" + path]: "6",
           tools: "id:" + toolIds[0],
         });
         edit.append("images", images[0].id);
@@ -790,7 +790,8 @@ test(
         assert.equal(result.status, 200);
         const published = (await result.json()).entries[today];
         assert.equal(published.images[1].id, images[0].id);
-        assert.equal(published.images[0].name, "second.jpg");
+        assert.equal(published.images[0].name, undefined);
+        assert.equal(published.images[0].id, path.split("/")[1]);
         assert.ok((await card("/journal/" + today)).includes(preview(published.images[0])));
         assert.deepEqual(
           Buffer.from(await (await fetch(preview(images[0]))).arrayBuffer()),
@@ -985,7 +986,6 @@ test("Supabase staging validates the downloaded object before publishing", async
     expectedAssignment: "",
     revision: "",
     images: path,
-    [path]: "sketch.jpg",
   });
   const cookie = "drawn-owner=owner";
   await t.test("unauthorized uploads never reach Storage", async () => {
@@ -1011,7 +1011,6 @@ test("Supabase staging validates the downloaded object before publishing", async
   assert.match((await oversized.json()).error, /32 MiB/);
   await t.test("reports the pixel limit separately from file size", async () => {
     type = "image/png";
-    form.set(path, "poster.png");
     // Change the PNG header and its checksum without allocating a huge raster.
     bytes = await sharp(jpeg).resize(1, 1).png().toBuffer();
     bytes.writeUInt32BE(12_001, 16);
@@ -1019,26 +1018,53 @@ test("Supabase staging validates the downloaded object before publishing", async
     bytes.writeUInt32BE(crc32(bytes.subarray(12, 29)), 29);
     const response = await post(form, cookie);
     assert.equal(response.status, 400);
-    assert.match((await response.json()).error, /poster\.png.*120 megapixels/);
+    assert.match((await response.json()).error, /120 megapixels/);
   });
   assert.equal(writes.length, 0);
-  await t.test("every supported format publishes as AVIF", async () => {
-    for (const format of ["jpeg", "png", "webp", "gif", "avif", "tiff"]) {
+  await t.test("rejects unsupported formats before writing", async () => {
+    for (const format of ["gif","avif","tiff"]) {
       bytes = await sharp(jpeg).resize(16).toFormat(format).toBuffer();
       type = "image/" + format;
-      form.set(path, "sketch." + format);
+      assert.equal((await post(form, cookie)).status, 400);
+    }
+    assert.equal(writes.length, 0);
+  });
+  await t.test("every supported format publishes as AVIF", async () => {
+    for (const format of ["jpeg", "png", "webp"]) {
+      bytes = await sharp(jpeg).resize(16, 9, {fit: "fill"})
+        .withMetadata({orientation: 6})
+        .withExifMerge({IFD0: {Artist: "Private artist"}})
+        .toFormat(format).toBuffer();
+      type = "image/" + format;
       const saved = await post(form, cookie);
       assert.equal(saved.status, 200, format);
       const output = await sharp(writes.at(-2)).metadata();
       assert.equal(output.mediaType, "image/avif");
-      assert.equal(output.width, 16);
+      assert.deepEqual([output.width,output.height],[9,16]);
+      for(const bytes of writes.slice(-2)) {
+        const info = await sharp(bytes).metadata();
+        assert.equal(info.exif,undefined);
+        assert.equal(info.xmp,undefined);
+        assert.equal(info.iptc,undefined);
+      }
       assert.equal((await sharp(writes.at(-1)).metadata()).format, "jpeg");
     }
-    assert.equal(writes.length, 12);
+    assert.equal(writes.length, 6);
+  });
+  await t.test("applies orientation sent separately for stripped uploads", async () => {
+    bytes = await sharp(jpeg).resize(16,9,{fit:"fill"}).png().toBuffer();
+    type = "image/png";
+    const key = "orientation:" + path;
+    form.set(key,"9");
+    assert.equal((await post(form,cookie)).status,400);
+    form.set(key,"6");
+    assert.equal((await post(form,cookie)).status,200);
+    const {width,height} = await sharp(writes.at(-2)).metadata();
+    assert.deepEqual([width,height],[9,16]);
+    form.delete(key);
   });
   await t.test("resizes a small PNG with 72 million pixels without cropping", async () => {
     type = "image/png";
-    form.set(path, "drawing.png");
     bytes = await sharp({
       create: { width: 6000, height: 12000, channels: 3, background: "white" },
     }).png().toBuffer();

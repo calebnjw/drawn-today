@@ -8,6 +8,7 @@ Choose the recovery point by its contents. Each encrypted copy excludes changes 
 | December 30, 2026, before migration 008 | `before-prompt-day-20261230` | 369 prompts, six tools, zero entries and zero published images. Unlinked Storage objects are excluded. |
 | December 30, 2026, before migration 007, after 008 | `before-tool-move-20261230` | 369 prompts, six tools, one check-in, two tool links and one published image |
 | December 30, 2026, before migration 010 | `before-journal-view-20261230` | 369 prompts, five tools, one check-in, one tool link and one published image |
+| January 2, 2027, before migration 012 | `before-upload-privacy-20270102` | Six journal tables, owner mapping, Storage manifest, three published AVIFs and one stored JPEG preview. Verified by restoring the encrypted snapshot. Contains legacy filenames. |
 
 ## Find and verify the backup
 

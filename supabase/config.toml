@@ -1,0 +1,3 @@
+[functions.clean-staging]
+verify_jwt = false
+entrypoint = "./functions/clean-staging/index.mjs"

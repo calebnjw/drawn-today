@@ -5,26 +5,13 @@ export const submissionError = "Choose up to 64 MiB of images in total.";
 export const maxNewImages = 32;
 export const countError = `Add up to ${maxNewImages} new images at a time.`;
 
-export const imageTypes = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/avif",
-  "image/tiff",
-];
+export const imageTypes = ["image/jpeg", "image/png", "image/webp"];
 
 export function imageUploadError(file: File) {
   if (file.size >= imageSizeLimit) return imageSizeError;
   if (!file.size) return "Choose a non-empty image file.";
   if (!imageTypes.includes(file.type))
-    return "Choose a JPEG, PNG, WebP, GIF, AVIF or TIFF image.";
-  if (
-    !file.name.trim() ||
-    file.name.length > 255 ||
-    /[\\/\p{Cc}]/u.test(file.name)
-  )
-    return "Choose an image with a valid filename.";
+    return "Choose a JPEG, PNG or WebP image.";
 }
 
 export function selectionError(files: File[]) {

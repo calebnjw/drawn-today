@@ -51,7 +51,7 @@ async function history(t) {
     createdAt: "1990-01-01T01:02:03Z",
     updatedAt: "1991-01-01T01:02:03Z",
   };
-  return { db, old, ownerRole, today, save, restore, snapshot, entry, photo };
+  return { db, migrate, old, ownerRole, today, save, restore, snapshot, entry, photo };
 }
 
 test("migration preserves captions, verified assignments and unknown legacy times", async (t) => {
@@ -421,4 +421,19 @@ test("moving a legacy check-in preserves its unknown publication time", async (t
   assert.equal(moved.prompt, legacy.prompt);
   assert.equal(moved.assignedPrompt, entry.expectedAssignment);
   assert.equal(moved.followedPrompt, false);
+});
+
+test("privacy migration drops existing filenames from both public reads and preserves gallery IDs", async t => {
+  const {db,migrate,save,entry,snapshot}=await history(t);
+  assert.ok(await save(entry));
+  assert.equal((await snapshot()).entries[entry.date].images[0].name,"Art.png");
+  await db.exec("reset role");
+  await migrate("202612300010_journal_view");
+  await migrate("202701010011_link_previews");
+  await migrate("202701020012_upload_privacy");
+  await db.exec("set role anon");
+  const view=(await db.query("select public.journal_view('day',1,$1,null) v",[entry.date])).rows[0].v;
+  const {id,format}=entry.images[0];
+  for(const data of [view,await snapshot()]) assert.deepEqual(data.entries[entry.date].images,[{id,format}]);
+  await assert.rejects(db.query("select name from public.entry_images"),/does not exist/);
 });

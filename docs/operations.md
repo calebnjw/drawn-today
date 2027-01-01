@@ -31,7 +31,9 @@ Migration 008 compares each stored assignment with the scheduled wording before 
 
 ## Image uploads
 
-The app accepts JPEG, PNG, WebP, GIF, AVIF and TIFF. Each file must be smaller than 32 MiB and at most 120 megapixels (width × height). A submission can add up to 32 new images totaling at most 64 MiB. Existing gallery images do not count toward these limits. The same byte limits apply to converted images.
+The app accepts still JPEG, PNG and WebP images. Each file must be smaller than 32 MiB and at most 120 megapixels (width × height). A submission can add up to 32 new images totaling at most 64 MiB. Existing gallery images do not count toward these limits. The same byte limits apply to converted images.
+
+A browser worker prepares one image at a time. It copies compressed pixels and color profiles, removes EXIF (including GPS), XMP, IPTC, text and embedded thumbnails, and passes orientation separately. Color profiles can include descriptive fields. Use a standard profile when exporting sensitive artwork. Unsupported files and preparation failures stop the upload. Only a UUID identifies the file in Storage and the journal.
 
 The server checks the detected type against the declared type, applies orientation and converts the first frame to AVIF. Images up to 60 megapixels retain their resolution. Larger drawings are scaled to about 32 megapixels to limit memory use. Either way, the longest side is capped at 16,384 pixels for AVIF. Sharp preserves the aspect ratio without cropping and uses quality 65, effort 3 and 4:4:4 color. Keep your original artwork separately.
 
@@ -39,7 +41,7 @@ Existing WebPs keep their original bytes and URLs. The `entry_images.format` col
 
 Optimized drawings use a four-hour minimum cache lifetime. The original image route still checks publication through anonymous Supabase access. After a successful edit removes a drawing, the app asks Vercel to purge every optimized variant of that URL. Moving an entry keeps its image URLs intact. If the purge fails, use the source paths in the function warning to [purge the images manually](https://vercel.com/docs/image-optimization). A purge cannot clear copies already cached by browsers or a standalone Next.js server.
 
-The private `drawn-today` bucket can impose stricter limits. Signed uploads go straight to `staging/` for validation before publishing. Only published images are publicly readable. Interrupted uploads can leave private files in `staging/`. Review and remove old staging files in Storage if necessary.
+The private `drawn-today` bucket can impose stricter limits. Signed uploads go straight to `staging/` for validation before publishing. Only published images are publicly readable. Interrupted uploads can leave private files in `staging/`. The browser requests deletion after each save attempt. [Daily cleanup](setup.md#abandoned-uploads) removes only UUID staging files older than 24 hours. Check failed runs and remove old staging files manually if the job is disabled.
 
 ## Link previews
 

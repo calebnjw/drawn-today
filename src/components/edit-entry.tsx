@@ -81,7 +81,7 @@ export default function EditEntry({
             compact
             disabled={editor.saveDisabled}
           >
-            {editor.busy ? "Saving…" : "Save"}
+            {editor.busy ? "Preparing and saving…" : "Save"}
           </Button>
         </div>
       </header>

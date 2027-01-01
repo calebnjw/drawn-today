@@ -10,7 +10,7 @@ import {
 import type { Entry, Photo, ToolSelection } from "@/journal";
 
 export type StagedImage =
-  (Photo & { file?: never }) | (Pick<Photo, "id" | "name"> & { file: File });
+  (Photo & { file?: never }) | (Pick<Photo, "id"> & { file: File });
 export type Draft = {
   date: string;
   assignment: string | null;

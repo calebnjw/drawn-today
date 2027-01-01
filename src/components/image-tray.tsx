@@ -35,7 +35,7 @@ function ProfileThumbnail({ image, eager }: { image: Photo; eager: boolean }) {
   return (
     <Image
       src={imageUrl(image)}
-      alt={image.name}
+      alt=""
       width={192}
       height={144}
       loading={eager ? "eager" : "lazy"}
@@ -53,7 +53,7 @@ function Thumbnail({
   profile: boolean;
   eager: boolean;
 }) {
-  const { file, name } = image;
+  const { file } = image;
   // A stable ref keeps the preview alive through reorders and releases it when hidden.
   const attach = useCallback(
     (node: HTMLImageElement | null) => {
@@ -68,7 +68,7 @@ function Thumbnail({
     return (
       // eslint-disable-next-line @next/next/no-img-element -- Local File previews have no server URL.
       <img
-        alt={name}
+        alt="Drawing preview"
         ref={attach}
         className="index-frame size-full object-contain"
       />
@@ -78,7 +78,7 @@ function Thumbnail({
   return (
     <Image
       src={imageUrl(image)}
-      alt={name}
+      alt="Drawing preview"
       fill
       sizes="(max-width: 639px) 46vw, 300px"
       className="index-frame object-contain"
@@ -112,7 +112,7 @@ export function ImageGrid({
       {images.map((image, i) => (
         <div
           key={image.id}
-          title={image.name}
+          title={"Drawing " + (i + 1)}
           className={`relative min-w-0 ${profile ? "aspect-4/3" : ""}`}
         >
           <div className={profile ? "absolute inset-0" : "relative aspect-4/3"}>
@@ -131,7 +131,7 @@ export function ImageGrid({
                 <Button
                   variant="remove"
                   className="absolute top-1.5 right-1.5 size-7"
-                  aria-label={"Remove " + image.name}
+                  aria-label={"Remove drawing " + (i + 1)}
                   onClick={() =>
                     onChange(images.filter((p) => p.id !== image.id))
                   }
@@ -146,7 +146,9 @@ export function ImageGrid({
               className={`flex items-center gap-1 p-1.5 ${profile ? "absolute inset-x-0 bottom-0 justify-between" : ""}`}
             >
               {!profile && (
-                <span className="index-mono flex-1 truncate">{image.name}</span>
+                <span className="index-mono flex-1 truncate">
+                  {"Drawing " + (i + 1)}
+                </span>
               )}
               {images.length > 1 &&
                 [-1, 1].map((n) => (
@@ -157,7 +159,7 @@ export function ImageGrid({
                       profile ? "size-7 disabled:invisible" : "size-7 shrink-0"
                     }
                     aria-label={
-                      "Move " + image.name + (n < 0 ? " left" : " right")
+                      "Move drawing " + (i + 1) + (n < 0 ? " left" : " right")
                     }
                     disabled={!images[i + n]}
                     onClick={() => move(i, i + n)}

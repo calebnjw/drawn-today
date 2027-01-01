@@ -16,7 +16,11 @@ function Gallery({ entry }: { entry: Entry }) {
     <div className="relative w-full max-sm:aspect-4/3 sm:min-h-[min(12rem,25dvh)] sm:flex-1">
       <Image
         src={imageUrl(photo)}
-        alt={entry.prompt + " — " + photo.name}
+        alt={
+          count > 1
+            ? entry.prompt + " — drawing " + (index + 1) + " of " + count
+            : entry.prompt
+        }
         fill
         sizes="(min-width: 896px) 832px, 100vw"
         loading="eager"
