@@ -67,9 +67,8 @@ try {
         revision: record.revision,
         prompt: record.prompt,
         tools: record.tools.map((name) => name.trim().toLowerCase()),
-        images: record.images.map(({ id, name, format = "webp" }) => ({
+        images: record.images.map(({ id, format = "webp" }) => ({
           id,
-          name,
           format,
         })),
       };
@@ -106,6 +105,7 @@ try {
     const { data, error } = await db.rpc("import_journal_entry", {
       payload: {
         ...entry,
+        images: entry.images.map(({ id, format = "webp" }) => ({id, format})),
         tools,
         createdAt: entry.createdAt ?? entry.created_at ?? null,
         updatedAt: entry.updatedAt ?? entry.updated_at ?? null,

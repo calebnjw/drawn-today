@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Design and branding](../DESIGN.md#make-it-yours) · [Agent checklist](../AGENTS.md#setting-up-a-journal)
 
-You need a GitHub repository you can deploy, Node.js 24 with npm, and access to Supabase and Vercel. The app serves a **public journal with one owner**. Anyone can read published drawings, captions, filenames and tools. Only the owner can save changes.
+You need a GitHub repository you can deploy, Node.js 24 with npm, and access to Supabase and Vercel. The app serves a **public journal with one owner**. Anyone can read published drawings, captions and tools. Only the owner can save changes.
 
 Use a **development** Supabase project for local work and Vercel previews. Create a **production** project for your live journal. A local app connected to production writes to the real journal.
 
@@ -51,6 +51,7 @@ In **SQL Editor**, open a new query for each file below. Paste the complete SQL 
 | 009 | [Move entry](../supabase/migrations/202612300009_move_entry.sql) | Date changes for published entries |
 | 010 | [Journal view](../supabase/migrations/202612300010_journal_view.sql) | The day, editor and paginated Profile queries |
 | 011 | [Link previews](../supabase/migrations/202701010011_link_previews.sql) | Public reads and cleanup protection for the current cover JPEG |
+| 012 | [Upload privacy](../supabase/migrations/202701020012_upload_privacy.sql) | Remove original filenames from existing entries and both read APIs |
 
 The migrations create storage and its policies. Keep the bucket private and row-level security enabled. The app uses signed uploads and checks that a drawing is published before serving it.
 
@@ -115,6 +116,14 @@ If today has no scheduled prompt, enter a custom subject. See [prompt and time z
 3. In [Vercel](https://vercel.com/new), import your repository as a new project. Check the team, repository and production branch. Use the repository root, the [Next.js preset](https://vercel.com/docs/frameworks/full-stack/nextjs), Node.js 24.x and the default output directory. The install command can be `npm ci` and the build command is `npm run build`. The app needs server routes and request-time rendering, so keep static export off.
 4. Before deploying, set both [environment variables](https://vercel.com/docs/environment-variables) from the table above. Scope the production pair to **Production** and the development pair to **Preview**. Set **Development** separately if you use Vercel's local environment tools. Avoid assigning the production pair to all environments.
 5. Choose **Deploy** when you're ready for the production branch to go live. After changing an environment variable, redeploy the affected environment. Existing deployments keep their previous values.
+
+### Abandoned uploads
+
+Deploy the [clean-staging Edge Function](../supabase/functions/clean-staging/index.mjs) to the same Supabase project. The [function configuration](../supabase/config.toml) disables gateway JWT verification for this function only. It authenticates a one-time ticket instead. In the dashboard, paste the module into the function editor and switch off **Verify JWT with legacy secret**. The service key stays inside Supabase.
+
+After migration 012, replace `PROJECT_REF` in [cleanup.sql](../supabase/cleanup.sql) with the project's reference and run the script once in the SQL editor. It schedules a daily request at 18:17 UTC. To test, run `select drawn.request_cleanup();` and check the returned request ID in `net._http_response` for HTTP 200. Confirm failures in Edge Function logs. The job retries remaining files on the next day. No additional application or GitHub secrets are needed for cleanup. The ticket table uses row-level security and only the service role can call the ticket redemption function.
+
+For existing journals, verify a database and Storage backup before running migration 012. Apply it before deploying this app version. It permanently drops original filenames while retaining IDs, order and image bytes. Check the public journal after deployment. Older backups may still contain filenames.
 
 ### Optional licensed font
 

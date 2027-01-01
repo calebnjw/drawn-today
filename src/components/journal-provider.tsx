@@ -53,8 +53,22 @@ async function post<T>(body: FormData, path = "/api/journal"): Promise<T> {
   return response.json();
 }
 
-// Keep original image bytes out of the Vercel function request body. The
-// server downloads the private staging objects and converts them to AVIF.
+function prepareImage(worker: Worker, file: File) {
+  return new Promise<{ blob: Blob; orientation: number }>((resolve, reject) => {
+    const fail = () =>
+      reject(
+        new Error(
+          "Could not prepare this image privately. Choose a still JPEG, PNG or WebP.",
+        ),
+      );
+    worker.onerror = worker.onmessageerror = fail;
+    worker.onmessage = ({ data }) =>
+      data?.blob instanceof Blob ? resolve(data) : fail();
+    worker.postMessage(file);
+  });
+}
+
+// Process one file at a time. Only the sanitized Blob crosses the network.
 async function saveCloud(form: FormData, endpoint: string) {
   const images = form.getAll("images");
   const message = selectionError(
@@ -66,27 +80,32 @@ async function saveCloud(form: FormData, endpoint: string) {
   const submission = new FormData();
   for (const [key, value] of form)
     if (key !== "images") submission.append(key, value);
+  let worker: Worker | undefined;
   try {
     for (const file of images) {
       if (typeof file === "string") {
         submission.append("images", file);
         continue;
       }
+      worker ??= new Worker("/prepare-image.mjs", { type: "module" });
+      const { blob, orientation } = await prepareImage(worker, file);
       const request = new FormData();
       request.set("action", "stage");
       const { path, url } = await post<{ path: string; url: string }>(request);
       cleanup.append("paths", path);
       const uploaded = await fetch(url, {
         method: "PUT",
-        body: file,
+        body: blob,
         headers: { "Content-Type": file.type },
       });
-      if (!uploaded.ok) throw new Error("Could not upload " + file.name + ".");
+      if (!uploaded.ok)
+        throw new Error("Could not upload the drawing. Please try again.");
       submission.append("images", path);
-      submission.set(path, file.name);
+      submission.set("orientation:" + path, String(orientation));
     }
     return await post<Snapshot>(submission, endpoint);
   } finally {
+    worker?.terminate();
     if (cleanup.has("paths")) await post(cleanup).catch(() => {});
   }
 }

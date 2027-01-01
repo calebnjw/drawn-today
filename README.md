@@ -18,7 +18,7 @@ Drawn Today uses Next.js App Router and Tailwind CSS. Supabase handles PostgreSQ
    npm run dev
    ```
 
-3. Open [the journal](http://localhost:3000) and sign in at [Profile](http://localhost:3000/profile). Use a development project for experiments. **Published drawings, filenames, subjects and tools are public.**
+3. Open [the journal](http://localhost:3000) and sign in at [Profile](http://localhost:3000/profile). Use a development project for experiments. **Published drawings, subjects and tools are public.**
 4. [Change the name, logo, colors, fonts and prompts](./DESIGN.md#make-it-yours), then [deploy your copy to Vercel](./docs/setup.md#deploy-to-vercel).
 
 The default **Index** stylesheet and React components ship in [a versioned package](./vendor/). Installation, customization and deployment work without access to the private Index repository. A clean checkout uses [Caveat](./DESIGN.md#choose-your-fonts). Sites with a Naturalist web license can [supply the font privately at build time](./docs/setup.md#optional-licensed-font).
@@ -38,7 +38,7 @@ These screenshots show the licensed Naturalist font, a sample drawing and a loca
 
 ## Image uploads
 
-Choose JPEG, PNG, WebP, GIF, AVIF or TIFF. Each file must be under 32 MiB. A check-in accepts up to 32 new files totaling at most 64 MiB. The server converts the first frame to AVIF. Keep your originals. See [image processing and storage](./docs/operations.md#image-uploads) for resolution limits, caching and cleanup.
+Choose a still JPEG, PNG or WebP. Each file must be under 32 MiB. A check-in accepts up to 32 new files totaling at most 64 MiB. The browser removes personal metadata before upload. The server publishes an AVIF under a random UUID. Keep your originals. See [image processing and storage](./docs/operations.md#image-uploads) for resolution limits, caching and cleanup.
 
 ## Verify
 

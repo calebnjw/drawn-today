@@ -40,7 +40,8 @@ function resizeDrawing(image: Sharp, { width, height }: Metadata) {
   // Leave room for the decoder and AVIF encoder when processing large originals.
   const scale = pixels > 60_000_000 ? Math.sqrt(32_000_000 / pixels) : 1;
   const side = Math.min(avifMaxSide, Math.floor(longest * scale));
-  if (side < longest) image.resize({ width: side, height: side, fit: "inside" });
+  if (side < longest)
+    image.resize({ width: side, height: side, fit: "inside" });
 }
 
 function validUsage(
@@ -240,12 +241,19 @@ async function writeJournal(req: NextRequest) {
   let total = 0;
   let encodedTotal = 0;
   for (let file of files) {
+    let orientation = 0;
+    const id =
+      typeof file === "string" && isStaged(file)
+        ? file.slice("staging/".length)
+        : randomUUID();
     if (typeof file === "string" && isStaged(file)) {
-      const name = data.get(file);
-      if (typeof name !== "string") return error("Missing image name.");
+      const value = data.get("orientation:" + file);
+      if (value !== null && !/^[1-8]$/.test(String(value)))
+        return error("Invalid orientation.");
+      orientation = Number(value);
       const { data: content } = await drawings(token).download(file);
       if (!content) return error("Upload missing. Please try again.");
-      file = new File([content], name, { type: content.type });
+      file = new File([content], id, { type: content.type });
     }
     if (typeof file === "string") {
       const photo = prior?.images.find((p) => p.id === file);
@@ -257,7 +265,7 @@ async function writeJournal(req: NextRequest) {
       if (message) return error(message);
       total += file.size;
       if (total > submissionLimit) return error(submissionError);
-      const id = randomUUID();
+
       try {
         const image = sharp(await file.arrayBuffer(), {
           limitInputPixels: maxInputMegapixels * 1_000_000,
@@ -266,7 +274,14 @@ async function writeJournal(req: NextRequest) {
         const metadata = await image.metadata();
         if (metadata.mediaType !== file.type)
           return error("The image contents do not match its type.");
-        image.timeout({ seconds: 15 }).autoOrient();
+        image.timeout({ seconds: 15 });
+        // Sharp applies reflections before rotation. Direct uploads still carry EXIF.
+        if (!orientation) image.autoOrient();
+        if (orientation === 2 || orientation === 7) image.flop();
+        if (orientation === 4 || orientation === 5) image.flip();
+        if (orientation === 3) image.rotate(180);
+        if ([5, 6, 7].includes(orientation)) image.rotate(90);
+        if (orientation === 8) image.rotate(270);
         resizeDrawing(image, metadata);
         const bytes = await image
           // Preserve fine colored lines in sketches.
@@ -285,15 +300,13 @@ async function writeJournal(req: NextRequest) {
           cause.message === "Input image exceeds pixel limit"
         )
           return error(
-            `${file.name} exceeds the upload limit. Resize it to ${maxInputMegapixels} megapixels or less.`,
+            `This image exceeds the upload limit. Resize it to ${maxInputMegapixels} megapixels or less.`,
           );
         return error(
-          "Could not read " +
-            file.name +
-            ". Choose a smaller or supported image.",
+          "Could not read image. Choose a smaller or supported image.",
         );
       }
-      images.push({ id, name: file.name, format: "avif" });
+      images.push({ id, format: "avif" });
     }
   }
   const entry = {
